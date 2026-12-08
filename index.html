@@ -1,0 +1,2505 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScriptFinder Foxraka - Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Marked.js untuk merender hasil Markdown dari AI -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        fox: {
+                            bg: '#090b10',
+                            surface: '#11151f',
+                            card: '#161b28',
+                            border: '#262f42',
+                            hover: '#1e2536',
+                            text: '#e2e8f0',
+                            muted: '#8b9bb4'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar Cyberpunk Dark */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090b10;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #262f42;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3b4863;
+        }
+
+        /* Background Grid halus */
+        .cyber-grid {
+            background-image: radial-gradient(rgba(139, 92, 246, 0.12) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        /* 1. Sorotan Blok Pencarian: Fuchsia / Ungu Elektrik Neon (Kontras dengan Merah/Kuning Error) */
+        .highlight-target {
+            background-color: rgba(217, 70, 239, 0.25);
+            border: 1px solid rgba(232, 121, 249, 0.85);
+            box-shadow: 0 0 14px rgba(217, 70, 239, 0.4);
+            color: #fae8ff;
+            border-radius: 4px;
+            padding: 1px 3px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: inline;
+        }
+
+        .highlight-target.active-match {
+            background-color: rgba(192, 38, 211, 0.55);
+            border: 1.5px solid #f0abfc;
+            box-shadow: 0 0 20px rgba(232, 121, 249, 0.9), inset 0 0 8px rgba(250, 232, 255, 0.4);
+            color: #ffffff;
+            animation: pulseFuchsia 1.4s ease-in-out;
+        }
+
+        /* 2. Sorotan Diagnostik AI: MERAH PARAH (Error Fatal / Celah Kritis) */
+        .diag-row-critical {
+            background-color: rgba(239, 68, 68, 0.22);
+            border-left: 4px solid #ef4444;
+        }
+        .diag-gutter-critical {
+            background-color: rgba(127, 29, 29, 0.45);
+            color: #fca5a5;
+            font-weight: 700;
+        }
+
+        /* 3. Sorotan Diagnostik AI: KUNING TIDAK TERLALU PARAH (Warning / Deprecated / Optimasi) */
+        .diag-row-warning {
+            background-color: rgba(245, 158, 11, 0.17);
+            border-left: 4px solid #f59e0b;
+        }
+        .diag-gutter-warning {
+            background-color: rgba(120, 53, 15, 0.4);
+            color: #fcd34d;
+            font-weight: 700;
+        }
+
+        /* 4. Sorotan Hijau Sementara setelah Auto-Replace */
+        .highlight-green {
+            background-color: rgba(16, 185, 129, 0.25);
+            border: 1px solid rgba(52, 211, 153, 0.85);
+            box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+            color: #a7f3d0;
+            border-radius: 4px;
+            padding: 1px 2px;
+            display: inline;
+            animation: pulseGreen 1.8s ease-out;
+        }
+
+        @keyframes pulseFuchsia {
+            0% { box-shadow: 0 0 0 0 rgba(232, 121, 249, 0.9); }
+            50% { box-shadow: 0 0 24px 4px rgba(217, 70, 239, 0.75); }
+            100% { box-shadow: 0 0 20px rgba(232, 121, 249, 0.9); }
+        }
+
+        @keyframes pulseGreen {
+            0% { background-color: rgba(16, 185, 129, 0.55); }
+            100% { background-color: rgba(16, 185, 129, 0.25); }
+        }
+
+        /* Markdown styling untuk AI */
+        .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+            color: #f8fafc;
+            font-weight: 700;
+            margin-top: 0.9rem;
+            margin-bottom: 0.45rem;
+        }
+        .markdown-body h3 { font-size: 0.95rem; border-bottom: 1px solid #262f42; padding-bottom: 0.25rem; }
+        .markdown-body p { margin-bottom: 0.65rem; line-height: 1.6; color: #cbd5e1; font-size: 0.875rem; }
+        .markdown-body ul, .markdown-body ol { margin-left: 1.25rem; margin-bottom: 0.65rem; list-style-type: disc; color: #cbd5e1; font-size: 0.875rem; }
+        .markdown-body li { margin-bottom: 0.25rem; }
+        .markdown-body code {
+            background-color: rgba(139, 92, 246, 0.18);
+            padding: 0.15rem 0.35rem;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: #e879f9;
+        }
+        .markdown-body pre {
+            background-color: #090b10;
+            border: 1px solid #262f42;
+            border-radius: 8px;
+            padding: 0.75rem;
+            overflow-x: auto;
+            margin-bottom: 0.75rem;
+            position: relative;
+        }
+        .markdown-body pre code {
+            background-color: transparent;
+            padding: 0;
+            color: #e2e8f0;
+        }
+        .markdown-body strong { color: #ffffff; }
+    </style>
+</head>
+<body class="bg-fox-bg text-fox-text font-sans min-h-screen flex flex-col cyber-grid selection:bg-fuchsia-500/30 selection:text-fuchsia-200">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- AUTH GATE MODAL: LOGIN & REGISTER (NAMA + PASSWORD + HUMAN CHECK)     -->
+    <!-- ===================================================================== -->
+    <div id="auth-gate-overlay" class="fixed inset-0 z-50 bg-[#05070b]/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md bg-fox-surface border border-fox-border rounded-2xl shadow-2xl shadow-purple-950/40 overflow-hidden my-auto">
+            <!-- Header Auth -->
+            <div class="p-6 pb-4 bg-gradient-to-br from-[#161c2e] via-[#1a152e] to-fox-surface border-b border-fox-border text-center">
+                <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-tr from-fuchsia-600 via-purple-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-fuchsia-600/30">
+                    <i data-lucide="terminal" class="w-7 h-7 text-white"></i>
+                </div>
+                <h1 class="text-xl font-extrabold text-white tracking-tight">
+                    ScriptFinder <span class="text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-400">Foxraka</span>
+                </h1>
+                <p class="text-xs text-fox-muted mt-1">Platform AI Code Detector, Auto-Fix & Scripting Suite</p>
+
+                <!-- Switch Tab Login / Register -->
+                <div class="grid grid-cols-2 gap-1.5 bg-fox-bg p-1 rounded-xl border border-fox-border mt-4">
+                    <button type="button" id="auth-tab-login" class="py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow transition-all">
+                        Masuk (Login)
+                    </button>
+                    <button type="button" id="auth-tab-register" class="py-2 text-xs font-bold rounded-lg text-fox-muted hover:text-white transition-all">
+                        Daftar Baru (Register)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Form Login & Register -->
+            <form id="auth-form" class="p-6 flex flex-col gap-4">
+                <div id="auth-alert" class="hidden p-3 rounded-xl bg-red-950/70 border border-red-500/50 text-red-200 text-xs flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 text-red-400 shrink-0"></i>
+                    <span id="auth-alert-msg">Pesan error</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-fox-text mb-1.5">Nama Pengguna (Username)</label>
+                    <div class="relative">
+                        <i data-lucide="user" class="w-4 h-4 text-fox-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="auth-username" required minlength="3" maxlength="24" autocomplete="off" placeholder="Masukkan nama kamu (tanpa email)..." class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-fox-bg border border-fox-border text-sm text-white placeholder-fox-muted/60 focus:outline-none focus:border-fuchsia-500 transition-colors">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-fox-text mb-1.5">Password</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-4 h-4 text-fox-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="password" id="auth-password" required minlength="4" placeholder="Masukkan password..." class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-fox-bg border border-fox-border text-sm text-white placeholder-fox-muted/60 focus:outline-none focus:border-fuchsia-500 transition-colors">
+                        <button type="button" id="btn-toggle-pass" class="absolute right-3 top-1/2 -translate-y-1/2 text-fox-muted hover:text-white">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- WIDGET VERIFIKASI MANUSIA ("Apakah Anda Manusia?") -->
+                <div class="p-3.5 rounded-xl bg-fox-bg border border-fox-border flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                            <input type="checkbox" id="human-checkbox" class="w-5 h-5 rounded accent-emerald-500 cursor-pointer">
+                            <span class="text-xs font-semibold text-white">Apakah Anda manusia?</span>
+                        </label>
+                        <div class="flex items-center gap-1 text-[10px] font-mono text-cyan-400 bg-cyan-950/50 px-2 py-0.5 rounded border border-cyan-500/30">
+                            <i data-lucide="shield-check" class="w-3 h-3"></i> FoxGuard
+                        </div>
+                    </div>
+
+                    <!-- Tantangan Verifikasi Cepat saat checkbox dicentang -->
+                    <div id="human-challenge-box" class="hidden pt-2 border-t border-fox-border/80 flex items-center justify-between gap-2">
+                        <span class="text-xs text-fox-muted">Hitung: <strong id="human-math-question" class="text-white font-mono text-sm">7 + 5 = ?</strong></span>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="human-math-answer" placeholder="Jawab" class="w-20 px-2.5 py-1 rounded-lg bg-fox-surface border border-fox-border text-xs font-mono text-white text-center focus:outline-none focus:border-emerald-500">
+                            <button type="button" id="btn-refresh-captcha" class="p-1.5 rounded-lg bg-fox-surface hover:bg-fox-hover text-fox-muted hover:text-white border border-fox-border" title="Ganti soal">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="human-verified-badge" class="hidden text-[11px] text-emerald-400 font-medium flex items-center gap-1.5">
+                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Terverifikasi sebagai manusia!
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-auth-submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-fuchsia-600 via-purple-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white text-sm font-bold shadow-lg shadow-purple-600/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span id="btn-auth-submit-text">Masuk ke ScriptFinder Foxraka</span>
+                </button>
+
+                <div class="flex items-center justify-between text-[11px] text-fox-muted pt-1">
+                    <span id="db-connection-status" class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Database Siap
+                    </span>
+                    <span>Tanpa Email • Langsung Pakai</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN NAVBAR + HASH ROUTE TABS                                         -->
+    <!-- ===================================================================== -->
+    <header class="bg-fox-surface/90 backdrop-blur-md border-b border-fox-border sticky top-0 z-30 px-4 py-2.5">
+        <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Logo -->
+            <a href="#Scriptfinder-foxraka-dashboard" class="flex items-center gap-2.5 group">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-fuchsia-600 via-purple-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-fuchsia-500/20 group-hover:scale-105 transition-transform">
+                    <i data-lucide="terminal" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <div class="text-sm sm:text-base font-extrabold text-white tracking-tight flex items-center gap-1.5">
+                        ScriptFinder <span class="text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-400">Foxraka</span>
+                    </div>
+                    <div id="current-route-pill" class="text-[10px] font-mono text-fox-muted hidden sm:block">#Scriptfinder-foxraka-dashboard</div>
+                </div>
+            </a>
+
+            <!-- Tab Navigation (Mengubah URL Hash) -->
+            <nav class="flex items-center gap-1 bg-fox-bg p-1 rounded-xl border border-fox-border overflow-x-auto max-w-full">
+                <button type="button" data-tab="dashboard" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer">
+                    <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button type="button" data-tab="scriptfinder" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer">
+                    <i data-lucide="scan-search" class="w-3.5 h-3.5"></i>
+                    <span>ScriptFinder</span>
+                </button>
+                <button type="button" data-tab="ai-asisten" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer">
+                    <i data-lucide="bot" class="w-3.5 h-3.5"></i>
+                    <span>AI Asisten</span>
+                </button>
+                <button type="button" data-tab="credit" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer">
+                    <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                    <span>Credit</span>
+                </button>
+            </nav>
+
+            <!-- User Profile & Logout -->
+            <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 bg-fox-bg border border-fox-border rounded-xl px-3 py-1.5">
+                    <div class="w-6 h-6 rounded-full bg-gradient-to-br from-fuchsia-500 to-cyan-500 flex items-center justify-center text-[11px] font-bold text-white uppercase" id="user-avatar-initial">F</div>
+                    <div class="leading-tight">
+                        <div id="navbar-username" class="text-xs font-bold text-white">Guest</div>
+                        <div class="text-[10px] text-emerald-400 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Tersinkron
+                        </div>
+                    </div>
+                </div>
+                <button type="button" id="btn-logout" class="p-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 transition-colors cursor-pointer" title="Keluar / Ganti Akun">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: TAB DASHBOARD (#Scriptfinder-foxraka-dashboard)               -->
+    <!-- ===================================================================== -->
+    <main id="view-dashboard" class="tab-view flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 flex flex-col gap-6">
+        <!-- Hero Welcome Banner -->
+        <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#171c2e] via-[#1f1635] to-[#111927] border border-fox-border p-6 sm:p-8 shadow-xl">
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-500/30 text-fuchsia-300 text-xs font-semibold mb-3">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Workspace Developer Aktif
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                        Selamat datang kembali, <span id="dash-welcome-name" class="text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-400">Developer</span>!
+                    </h2>
+                    <p class="text-xs sm:text-sm text-fox-muted mt-1.5 max-w-2xl">
+                        Deteksi otomatis skrip Roblox Luau, JavaScript, Python, PHP, audit error merah & kuning secara real-time, serta simpan seluruh skrip pentingmu ke database.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <button type="button" onclick="navigateToTab('scriptfinder')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white text-xs font-bold shadow-lg shadow-fuchsia-600/25 flex items-center gap-2 transition-all cursor-pointer">
+                        <i data-lucide="scan-search" class="w-4 h-4"></i> Buka ScriptFinder
+                    </button>
+                    <button type="button" onclick="navigateToTab('ai-asisten')" class="px-4 py-2.5 rounded-xl bg-fox-surface hover:bg-fox-hover text-white border border-fox-border text-xs font-bold flex items-center gap-2 transition-all cursor-pointer">
+                        <i data-lucide="bot" class="w-4 h-4 text-cyan-400"></i> Tanya AI Asisten
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Statistik Ringkas -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-fox-surface border border-fox-border rounded-2xl p-4 flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/30 flex items-center justify-center text-fuchsia-400 shrink-0">
+                    <i data-lucide="database" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div id="stat-saved-count" class="text-xl sm:text-2xl font-extrabold text-white">0</div>
+                    <div class="text-xs text-fox-muted">Skrip di Database</div>
+                </div>
+            </div>
+
+            <div class="bg-fox-surface border border-fox-border rounded-2xl p-4 flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                    <i data-lucide="cpu" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div id="stat-detected-lang" class="text-sm sm:text-base font-extrabold text-white truncate max-w-[130px]">Roblox Luau</div>
+                    <div class="text-xs text-fox-muted">Deteksi Terakhir</div>
+                </div>
+            </div>
+
+            <div class="bg-fox-surface border border-fox-border rounded-2xl p-4 flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0">
+                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div id="stat-issues-count" class="text-xl sm:text-2xl font-extrabold text-white">0</div>
+                    <div class="text-xs text-fox-muted">Error / Warning AI</div>
+                </div>
+            </div>
+
+            <div class="bg-fox-surface border border-fox-border rounded-2xl p-4 flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                    <i data-lucide="replace" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div id="stat-replaced-count" class="text-xl sm:text-2xl font-extrabold text-white">0</div>
+                    <div class="text-xs text-fox-muted">Blok Diganti Otomatis</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Daftar Skrip Tersimpan di Database -->
+        <section class="bg-fox-surface border border-fox-border rounded-2xl overflow-hidden shadow-md">
+            <div class="px-5 py-4 border-b border-fox-border flex flex-wrap items-center justify-between gap-3 bg-fox-card">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="folder-code" class="w-5 h-5 text-fuchsia-400"></i>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-white">Brankas Skrip Tersimpan (Database)</h3>
+                        <p class="text-xs text-fox-muted">Skrip yang kamu simpan dari ScriptFinder tersimpan otomatis ke akunmu</p>
+                    </div>
+                </div>
+                <button type="button" onclick="navigateToTab('scriptfinder')" class="px-3 py-1.5 rounded-lg bg-fuchsia-600/20 hover:bg-fuchsia-600/30 text-fuchsia-300 border border-fuchsia-500/40 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Skrip Baru
+                </button>
+            </div>
+
+            <div id="saved-scripts-list" class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Item skrip tersimpan akan dirender di sini -->
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: TAB SCRIPTFINDER (#Scriptfinder-foxraka-scriptfinder)         -->
+    <!-- ===================================================================== -->
+    <main id="view-scriptfinder" class="tab-view hidden flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 lg:p-5 flex-col gap-4">
+
+        <!-- Top Toolbar: Contoh Skrip, AI Auto-Check Status & Simpan Database -->
+        <div class="bg-fox-surface border border-fox-border rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Preset Selector -->
+                <div class="flex items-center gap-1.5 bg-fox-bg border border-fox-border rounded-xl px-3 py-1.5">
+                    <i data-lucide="file-code-2" class="w-4 h-4 text-cyan-400"></i>
+                    <span class="text-xs text-fox-muted hidden sm:inline">Contoh:</span>
+                    <select id="preset-select" class="bg-transparent text-xs text-white font-semibold focus:outline-none cursor-pointer">
+                        <option value="roblox-lua" class="bg-fox-surface">Roblox Lua - Leaderstats & DataStore (Ada Bug)</option>
+                        <option value="js-auth" class="bg-fox-surface">JavaScript - Auth & Token</option>
+                        <option value="py-api" class="bg-fox-surface">Python - Fetch & Loop Data</option>
+                        <option value="php-sql" class="bg-fox-surface">PHP - Query SQL (Rentan SQLi)</option>
+                    </select>
+                </div>
+
+                <!-- Badge Deteksi Jenis Skrip Otomatis -->
+                <div id="detected-script-type-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-950/50 border border-cyan-500/40 text-cyan-200 text-xs font-bold">
+                    <i data-lucide="cpu" class="w-3.5 h-3.5 text-cyan-400"></i>
+                    <span id="detected-script-type-text">Mendeteksi bahasa...</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-run-ai-autocheck" class="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-amber-500 to-red-600 hover:from-amber-400 hover:to-red-500 text-white shadow-md shadow-red-600/20 transition-all cursor-pointer">
+                    <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+                    <span id="btn-autocheck-label">AI Auto-Check Skrip</span>
+                </button>
+
+                <button type="button" id="btn-open-save-modal" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/30 text-fuchsia-300 border border-fuchsia-500/40 transition-colors cursor-pointer">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span>Simpan ke DB</span>
+                </button>
+
+                <button type="button" id="btn-undo" disabled class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-fox-bg hover:bg-fox-hover text-amber-300 border border-fox-border disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer">
+                    <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                    <span>Undo (<span id="undo-count">0</span>)</span>
+                </button>
+
+                <button type="button" id="btn-clear-all" class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-xl bg-fox-bg hover:bg-fox-hover text-fox-muted hover:text-white border border-fox-border transition-colors cursor-pointer" title="Bersihkan Semua">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Workspace Grid 2 Kolom -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+            <!-- KOLOM KIRI: Input Skrip Utama, Blok Target, & Auto-Replace (5 Kolom) -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+
+                <!-- Panel 1: Skrip Utama -->
+                <section class="bg-fox-surface border border-fox-border rounded-2xl flex flex-col overflow-hidden shadow-sm">
+                    <div class="px-3.5 py-2.5 border-b border-fox-border flex items-center justify-between bg-fox-card">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="code" class="w-4 h-4 text-cyan-400"></i>
+                            <h2 class="text-xs sm:text-sm font-bold text-white">1. Skrip Utama Anda</h2>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="main-line-count" class="text-[11px] font-mono text-fox-muted mr-1">0 baris</span>
+                            <button type="button" id="btn-paste-main" class="p-1.5 rounded-lg hover:bg-fox-hover text-fox-muted hover:text-white transition-colors cursor-pointer" title="Tempel dari Clipboard">
+                                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" id="btn-copy-main" class="p-1.5 rounded-lg hover:bg-fox-hover text-fox-muted hover:text-white transition-colors cursor-pointer" title="Salin Skrip Utama">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="relative flex h-[220px] sm:h-[250px] bg-fox-bg font-mono text-xs sm:text-[13px]">
+                        <div id="main-gutter" class="w-11 py-3 px-2 text-right text-fox-muted select-none bg-[#07090e] border-r border-fox-border/60 overflow-hidden leading-6">1</div>
+                        <textarea id="main-script-input" spellcheck="false" placeholder="Tempel skrip Roblox, JS, Python, PHP, atau kode apa saja di sini... AI akan otomatis memeriksa dan mendeteksi jenis skripnya!" class="flex-1 p-3 bg-transparent text-fox-text focus:outline-none resize-none leading-6 whitespace-pre overflow-auto"></textarea>
+                    </div>
+                </section>
+
+                <!-- Panel 2: Blok Skrip yang Dicari -->
+                <section class="bg-fox-surface border border-fox-border rounded-2xl flex flex-col overflow-hidden shadow-sm">
+                    <div class="px-3.5 py-2.5 border-b border-fox-border flex flex-wrap items-center justify-between gap-2 bg-fox-card">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="crosshair" class="w-4 h-4 text-fuchsia-400"></i>
+                            <h2 class="text-xs sm:text-sm font-bold text-white">2. Blok Skrip yang Dicari</h2>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="inline-flex items-center gap-1 text-[11px] text-emerald-400 cursor-pointer select-none">
+                                <input type="checkbox" id="opt-auto-jump" checked class="accent-emerald-500 rounded cursor-pointer">
+                                <span>Auto-Jump</span>
+                            </label>
+                            <button type="button" id="btn-clear-search" class="text-[11px] text-fox-muted hover:text-fuchsia-400 transition-colors flex items-center gap-1 cursor-pointer">
+                                <i data-lucide="x" class="w-3 h-3"></i> Reset
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Opsi Mode Pencarian -->
+                    <div class="px-3.5 py-2 bg-fox-bg/60 border-b border-fox-border flex flex-wrap items-center gap-2">
+                        <label class="inline-flex items-center gap-1.5 text-xs text-fox-text cursor-pointer select-none bg-fox-surface px-2.5 py-1 rounded-lg border border-fox-border hover:border-fox-muted transition-colors">
+                            <input type="checkbox" id="opt-ignore-ws" checked class="accent-fuchsia-500 rounded cursor-pointer">
+                            <span>Abaikan Spasi</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 text-xs text-fox-text cursor-pointer select-none bg-fox-surface px-2.5 py-1 rounded-lg border border-fox-border hover:border-fox-muted transition-colors">
+                            <input type="checkbox" id="opt-case-sensitive" class="accent-fuchsia-500 rounded cursor-pointer">
+                            <span>Aa</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 text-xs text-fox-text cursor-pointer select-none bg-fox-surface px-2.5 py-1 rounded-lg border border-fox-border hover:border-fox-muted transition-colors">
+                            <input type="checkbox" id="opt-regex" class="accent-fuchsia-500 rounded cursor-pointer">
+                            <span>Regex</span>
+                        </label>
+                    </div>
+
+                    <div class="relative flex h-[115px] sm:h-[130px] bg-fox-bg font-mono text-xs sm:text-[13px]">
+                        <div id="search-gutter" class="w-11 py-3 px-2 text-right text-fuchsia-400/70 select-none bg-[#07090e] border-r border-fox-border/60 overflow-hidden leading-6">1</div>
+                        <textarea id="search-script-input" spellcheck="false" placeholder="Masukkan blok kode yang dicari (akan ditandai sorotan Ungu Elektrik Neon)..." class="flex-1 p-3 bg-transparent text-fuchsia-200 placeholder-fox-muted/60 focus:outline-none resize-none leading-6 whitespace-pre overflow-auto"></textarea>
+                    </div>
+
+                    <div id="regex-error-banner" class="hidden px-3.5 py-2 bg-red-950/60 border-t border-red-500/40 text-red-300 text-xs flex items-center gap-2">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-red-400 shrink-0"></i>
+                        <span id="regex-error-text">Pola Regex tidak valid.</span>
+                    </div>
+                </section>
+
+                <!-- Panel 2B: Ganti Blok Otomatis -->
+                <section class="bg-fox-surface border border-fox-border rounded-2xl flex flex-col overflow-hidden shadow-sm">
+                    <div class="px-3.5 py-2 border-b border-fox-border flex items-center justify-between bg-fox-card">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="replace" class="w-4 h-4 text-emerald-400"></i>
+                            <h2 class="text-xs sm:text-sm font-bold text-white">Ganti Blok Otomatis</h2>
+                        </div>
+                        <div class="flex bg-fox-bg p-0.5 rounded-lg border border-fox-border">
+                            <button type="button" id="tab-replace-manual" class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-emerald-600 text-white transition-colors cursor-pointer">
+                                Manual
+                            </button>
+                            <button type="button" id="tab-replace-ai" class="px-2.5 py-1 text-[11px] font-semibold rounded-md text-fox-muted hover:text-white transition-colors flex items-center gap-1 cursor-pointer">
+                                <i data-lucide="wand-2" class="w-3 h-3 text-fuchsia-400"></i> AI Auto-Modify
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Manual Replace -->
+                    <div id="panel-replace-manual" class="p-3 flex flex-col gap-2.5 bg-fox-bg/40">
+                        <textarea id="replace-script-input" spellcheck="false" rows="3" placeholder="Ketik/tempel kode pengganti di sini..." class="w-full p-2.5 rounded-xl bg-fox-bg border border-fox-border font-mono text-xs text-emerald-200 placeholder-fox-muted/60 focus:outline-none focus:border-emerald-500/60 resize-none leading-5 whitespace-pre"></textarea>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btn-replace-current" class="flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 transition-all cursor-pointer">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                <span>Ganti Terpilih</span>
+                            </button>
+                            <button type="button" id="btn-replace-all" class="flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-all cursor-pointer">
+                                <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                                <span>Ganti Semua</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- AI Auto-Modify -->
+                    <div id="panel-replace-ai" class="hidden p-3 flex-col gap-2.5 bg-fox-bg/40">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" class="ai-prompt-chip text-[11px] px-2 py-0.5 rounded-md bg-fuchsia-500/10 hover:bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30 transition-colors cursor-pointer" data-prompt="Perbaiki error dan ganti fungsi lama dengan versi modern">+ Perbaiki Error</button>
+                            <button type="button" class="ai-prompt-chip text-[11px] px-2 py-0.5 rounded-md bg-fuchsia-500/10 hover:bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30 transition-colors cursor-pointer" data-prompt="Tambahkan pcall / try-catch agar aman dari crash">+ Aman dari Crash</button>
+                            <button type="button" class="ai-prompt-chip text-[11px] px-2 py-0.5 rounded-md bg-fuchsia-500/10 hover:bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30 transition-colors cursor-pointer" data-prompt="Optimalkan performa blok kode ini agar lebih cepat">+ Optimalkan</button>
+                        </div>
+                        <input type="text" id="ai-modify-prompt" placeholder="Perintah ke AI: misal 'ubah wait() jadi task.wait()'..." class="w-full px-3 py-2 rounded-xl bg-fox-bg border border-fox-border text-xs text-white placeholder-fox-muted/70 focus:outline-none focus:border-fuchsia-500/60">
+                        <button type="button" id="btn-ai-auto-replace" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white shadow-md transition-all cursor-pointer">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            <span id="btn-ai-replace-label">Generate & Ganti Otomatis dengan AI</span>
+                        </button>
+                    </div>
+
+                    <!-- Pratinjau & Salin Blok Pengganti -->
+                    <div id="replace-result-card" class="hidden border-t border-emerald-500/30 bg-emerald-950/20 p-3 flex-col gap-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span id="replace-result-summary" class="text-[11px] font-bold text-emerald-300">Blok berhasil diganti!</span>
+                            </div>
+                            <button type="button" id="btn-close-replace-card" class="text-fox-muted hover:text-white cursor-pointer">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <pre id="replace-result-preview" class="p-2 rounded-lg bg-fox-bg border border-emerald-500/30 font-mono text-[11px] text-emerald-200 max-h-24 overflow-auto whitespace-pre"></pre>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btn-card-copy-full" class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition-all cursor-pointer">
+                                <i data-lucide="copy-check" class="w-3.5 h-3.5"></i>
+                                <span>Salin Skrip Lengkap</span>
+                            </button>
+                            <button type="button" id="btn-card-copy-block" class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-fox-bg hover:bg-emerald-950/60 text-emerald-300 border border-emerald-500/40 transition-all cursor-pointer">
+                                <i data-lucide="file-code" class="w-3.5 h-3.5"></i>
+                                <span>Salin Blok Baru</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- KOLOM KANAN: Hasil Deteksi Warna & Panel Analisis AI (7 Kolom) -->
+            <div class="lg:col-span-7 flex flex-col gap-4">
+
+                <!-- Panel 3: Hasil Deteksi (Blok Ungu Elektrik + Diagnostik AI Merah Parah & Kuning Warning) -->
+                <section class="bg-fox-surface border border-fox-border rounded-2xl flex flex-col overflow-hidden shadow-md">
+                    <div class="px-3.5 py-2.5 border-b border-fox-border flex flex-wrap items-center justify-between gap-2 bg-fox-card">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-xs sm:text-sm font-bold text-white">3. Pratinjau Kode & Deteksi Warna</h2>
+                            <span id="match-badge" class="text-xs font-mono px-2 py-0.5 rounded-full bg-fox-bg text-fox-muted border border-fox-border">
+                                0 blok
+                            </span>
+                        </div>
+
+                        <!-- Tombol Salin Hasil & Navigasi Blok Target -->
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" id="btn-copy-new-blocks-only" class="hidden items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition-all cursor-pointer">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                <span>Salin Blok Baru</span>
+                            </button>
+                            <button type="button" id="btn-copy-result-script" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-all cursor-pointer">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>Salin Hasil Skrip</span>
+                            </button>
+                            <div class="h-4 w-[1px] bg-fox-border mx-0.5 hidden sm:block"></div>
+                            <span id="match-nav-label" class="text-xs font-mono text-fox-muted mr-1 hidden sm:inline">0 / 0</span>
+                            <button type="button" id="btn-prev-match" disabled class="p-1.5 rounded-lg bg-fox-bg border border-fox-border text-fox-text hover:bg-fox-hover disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer">
+                                <i data-lucide="chevron-up" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" id="btn-next-match" disabled class="p-1.5 rounded-lg bg-fox-bg border border-fox-border text-fox-text hover:bg-fox-hover disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer">
+                                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Legenda Warna Deteksi -->
+                    <div class="px-3.5 py-1.5 bg-[#0c0f17] border-b border-fox-border flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="flex items-center gap-1.5 text-fuchsia-300 font-medium">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-fuchsia-500 inline-block"></span> Blok Dicari
+                            </span>
+                            <span class="flex items-center gap-1.5 text-red-300 font-medium">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-red-500 inline-block"></span> Error Parah (<span id="count-critical">0</span>)
+                            </span>
+                            <span class="flex items-center gap-1.5 text-amber-300 font-medium">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span> Warning Ringan (<span id="count-warning">0</span>)
+                            </span>
+                        </div>
+                        <span id="autocheck-status-text" class="text-fox-muted font-mono text-[10px]">AI Check Aktif</span>
+                    </div>
+
+                    <!-- Detection Radar Bar (Chip Blok Target + Chip Error/Warning AI) -->
+                    <div id="detection-radar-bar" class="hidden px-3 py-2 bg-[#0f131d] border-b border-fox-border flex flex-col gap-1.5">
+                        <div id="target-radar-row" class="hidden items-center gap-2 overflow-x-auto">
+                            <span class="text-[11px] font-bold text-fuchsia-400 shrink-0 flex items-center gap-1">
+                                <i data-lucide="crosshair" class="w-3 h-3"></i> Blok Dicari:
+                            </span>
+                            <div id="detection-chips-container" class="flex items-center gap-1.5"></div>
+                        </div>
+                        <div id="diag-radar-row" class="hidden items-center gap-2 overflow-x-auto">
+                            <span class="text-[11px] font-bold text-amber-400 shrink-0 flex items-center gap-1">
+                                <i data-lucide="alert-triangle" class="w-3 h-3"></i> Temuan AI:
+                            </span>
+                            <div id="diag-chips-container" class="flex items-center gap-1.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- Output Render Kode -->
+                    <div id="highlight-scroll-container" class="relative h-[300px] sm:h-[340px] bg-fox-bg font-mono text-xs sm:text-[13px] overflow-auto">
+                        <div id="highlight-output-wrapper" class="min-w-full inline-block"></div>
+                    </div>
+                </section>
+
+                <!-- Panel 4: Analisis AI Mendalam -->
+                <section class="bg-fox-surface border border-fox-border rounded-2xl flex flex-col overflow-hidden shadow-md flex-1">
+                    <div class="px-3.5 py-2.5 border-b border-fox-border flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-fox-card to-[#22162e]">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-fuchsia-400"></i>
+                            <h2 class="text-xs sm:text-sm font-bold text-white">4. Laporan Analisis AI & Audit Skrip</h2>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btn-copy-ai" class="hidden items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-xl bg-fox-bg hover:bg-fox-hover text-fox-muted hover:text-white border border-fox-border transition-colors cursor-pointer">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>Salin</span>
+                            </button>
+                            <button type="button" id="btn-analyze-ai" class="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white shadow-md transition-all cursor-pointer">
+                                <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                                <span>Analisis Mendalam</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="ai-result-container" class="p-4 bg-fox-bg/70 flex-1 min-h-[200px] max-h-[360px] overflow-y-auto">
+                        <div id="ai-empty-state" class="h-full flex flex-col items-center justify-center text-center py-6 px-4">
+                            <div class="w-11 h-11 rounded-full bg-fox-surface border border-fox-border flex items-center justify-center mb-3 text-fuchsia-400">
+                                <i data-lucide="bot" class="w-5 h-5"></i>
+                            </div>
+                            <p class="text-sm font-bold text-white mb-1">AI Siap Membedah Skrip Kamu</p>
+                            <p class="text-xs text-fox-muted max-w-md leading-relaxed">
+                                Otomatis mendeteksi jenis skrip (Roblox Luau, JS, Python, PHP), menandai baris error merah & kuning, serta menganalisis blok ungu yang dicari.
+                            </p>
+                        </div>
+
+                        <div id="ai-loading-state" class="hidden h-full flex flex-col items-center justify-center text-center py-8">
+                            <div class="w-8 h-8 border-2 border-fuchsia-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+                            <p class="text-xs sm:text-sm font-bold text-white animate-pulse">AI sedang menganalisis skrip & mendeteksi kesalahan...</p>
+                        </div>
+
+                        <div id="ai-markdown-output" class="hidden markdown-body"></div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: TAB AI ASISTEN (#Scriptfinder-foxraka-ai-asisten)             -->
+    <!-- ===================================================================== -->
+    <main id="view-ai-asisten" class="tab-view hidden flex-1 max-w-[1200px] w-full mx-auto p-4 sm:p-6 flex-col gap-4">
+        <div class="bg-fox-surface border border-fox-border rounded-2xl flex flex-col h-[calc(100vh-140px)] min-h-[520px] overflow-hidden shadow-xl">
+            <!-- Header Chat AI Asisten -->
+            <div class="px-5 py-3.5 border-b border-fox-border bg-fox-card flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-fuchsia-600 flex items-center justify-center text-white shadow">
+                        <i data-lucide="bot" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-extrabold text-white">Foxraka AI Coding Asisten</h2>
+                        <p class="text-xs text-fox-muted">Spesialis Roblox Lua/Luau, Web Scripting, Debugging & Optimasi Kode</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btn-attach-active-script" class="px-3 py-1.5 rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/30 text-fuchsia-300 border border-fuchsia-500/40 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer">
+                        <i data-lucide="paperclip" class="w-3.5 h-3.5"></i> Sertakan Skrip dari ScriptFinder
+                    </button>
+                    <button type="button" id="btn-clear-chat" class="p-2 rounded-xl bg-fox-bg hover:bg-fox-hover text-fox-muted hover:text-white border border-fox-border transition-colors cursor-pointer" title="Reset Chat">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Area Pesan Chat -->
+            <div id="ai-chat-messages" class="flex-1 p-4 sm:p-6 overflow-y-auto flex flex-col gap-4 bg-fox-bg/60">
+                <!-- Pesan Pembuka -->
+                <div class="flex items-start gap-3 max-w-3xl">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-500 to-fuchsia-600 flex items-center justify-center text-white shrink-0 mt-0.5">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </div>
+                    <div class="bg-fox-surface border border-fox-border rounded-2xl rounded-tl-none p-4 text-xs sm:text-sm text-fox-text leading-relaxed shadow">
+                        <p class="font-bold text-white mb-1">Halo! Saya Foxraka AI Asisten 🤖</p>
+                        <p>Tanyakan apa saja seputar scripting! Mulai dari membuat skrip <strong>Roblox Studio (Luau)</strong>, memperbaiki bug <strong>JavaScript / Python / PHP</strong>, hingga membedah skrip yang sedang kamu buka di tab ScriptFinder.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prompt Cepat & Input Chat -->
+            <div class="p-3.5 border-t border-fox-border bg-fox-card flex flex-col gap-2.5">
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+                    <button type="button" class="chat-quick-prompt shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-fox-bg hover:bg-fox-hover text-cyan-300 border border-fox-border transition-colors cursor-pointer" data-msg="Buatkan skrip Roblox Leaderstats lengkap dengan DataStoreSave yang aman dari data loss.">+ Skrip Roblox Leaderstats</button>
+                    <button type="button" class="chat-quick-prompt shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-fox-bg hover:bg-fox-hover text-fuchsia-300 border border-fox-border transition-colors cursor-pointer" data-msg="Periksa skrip saya yang ada di ScriptFinder dan jelaskan semua error merah maupun warning kuningnya.">+ Periksa Skrip Aktif Saya</button>
+                    <button type="button" class="chat-quick-prompt shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-fox-bg hover:bg-fox-hover text-emerald-300 border border-fox-border transition-colors cursor-pointer" data-msg="Buatkan sistem anti-exploit sederhana untuk RemoteEvent di Roblox Studio.">+ Roblox Anti-Exploit Remote</button>
+                </div>
+
+                <form id="ai-chat-form" class="flex items-center gap-2">
+                    <input type="text" id="ai-chat-input" required placeholder="Ketik pertanyaan atau minta buatkan skrip di sini..." class="flex-1 px-4 py-2.5 rounded-xl bg-fox-bg border border-fox-border text-xs sm:text-sm text-white placeholder-fox-muted focus:outline-none focus:border-fuchsia-500">
+                    <button type="submit" id="btn-send-chat" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-cyan-600 hover:from-fuchsia-500 hover:to-cyan-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-lg transition-all cursor-pointer">
+                        <span>Kirim</span>
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 4: TAB CREDIT (#Scriptfinder-foxraka-credit)                     -->
+    <!-- ===================================================================== -->
+    <main id="view-credit" class="tab-view hidden flex-1 max-w-[1100px] w-full mx-auto p-4 sm:p-6 flex-col gap-6">
+        <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#161b2e] via-[#241438] to-[#0f172a] border border-fox-border p-8 text-center shadow-2xl">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-tr from-fuchsia-600 via-purple-600 to-cyan-500 flex items-center justify-center shadow-xl shadow-fuchsia-600/30">
+                <i data-lucide="crown" class="w-8 h-8 text-white"></i>
+            </div>
+            <span class="inline-block px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-bold mb-2">
+                Official Release v2.0 • Foxraka Edition
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+                ScriptFinder <span class="text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-400">Foxraka</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-fox-muted max-w-xl mx-auto mt-2 leading-relaxed">
+                Dirancang dan dikembangkan khusus untuk memudahkan scripter, developer Roblox, maupun web programmer dalam mendeteksi blok kode, memindai error secara visual, dan melakukan refactoring otomatis berbasis AI.
+            </p>
+
+            <div class="mt-6 inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-fox-bg/80 border border-fuchsia-500/40 shadow-lg">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-fuchsia-500 to-purple-700 flex items-center justify-center font-extrabold text-white text-lg">F</div>
+                <div class="text-left">
+                    <div class="text-[11px] text-fox-muted uppercase tracking-wider font-semibold">Creator & Lead Concept</div>
+                    <div class="text-base font-extrabold text-white">Foxraka</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-fox-surface border border-fox-border rounded-2xl p-5">
+                <div class="w-10 h-10 rounded-xl bg-fuchsia-500/15 text-fuchsia-400 flex items-center justify-center mb-3">
+                    <i data-lucide="scan-line" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-sm font-bold text-white mb-1">Dual-Layer Highlight Engine</h3>
+                <p class="text-xs text-fox-muted leading-relaxed">
+                    Memisahkan secara cerdas antara sorotan <span class="text-fuchsia-300 font-semibold">Ungu Elektrik</span> untuk blok target pencarian dengan sorotan <span class="text-red-400 font-semibold">Merah Parah</span> dan <span class="text-amber-300 font-semibold">Kuning Warning</span> dari diagnostik AI.
+                </p>
+            </div>
+
+            <div class="bg-fox-surface border border-fox-border rounded-2xl p-5">
+                <div class="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center mb-3">
+                    <i data-lucide="cpu" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-sm font-bold text-white mb-1">Multi-Language Script Detector</h3>
+                <p class="text-xs text-fox-muted leading-relaxed">
+                    Mengenali otomatis struktur kode Roblox Studio (Luau), FiveM Lua, JavaScript, Python, PHP, hingga HTML/CSS lengkap dengan saran perbaikan spesifik platform.
+                </p>
+            </div>
+
+            <div class="bg-fox-surface border border-fox-border rounded-2xl p-5">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mb-3">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-sm font-bold text-white mb-1">FoxGuard Auth & Cloud Sync</h3>
+                <p class="text-xs text-fox-muted leading-relaxed">
+                    Sistem registrasi cepat cukup dengan Nama & Password, dilengkapi verifikasi manusia dan sinkronisasi database otomatis untuk brankas skrip pengguna.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL SIMPAN SKRIP KE DATABASE                                        -->
+    <!-- ===================================================================== -->
+    <div id="save-script-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+        <div class="w-full max-w-md bg-fox-surface border border-fox-border rounded-2xl p-5 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-fox-border">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i data-lucide="database" class="w-4 h-4 text-fuchsia-400"></i> Simpan Skrip ke Database
+                </h3>
+                <button type="button" id="btn-close-save-modal" class="text-fox-muted hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form id="save-script-form" class="mt-4 flex flex-col gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-fox-text mb-1">Judul Skrip</label>
+                    <input type="text" id="save-script-title" required placeholder="Contoh: Sistem Leaderstats Roblox v1" class="w-full px-3 py-2 rounded-xl bg-fox-bg border border-fox-border text-xs text-white focus:outline-none focus:border-fuchsia-500">
+                </div>
+                <div class="text-xs text-fox-muted bg-fox-bg p-2.5 rounded-xl border border-fox-border flex items-center justify-between">
+                    <span>Bahasa Terdeteksi:</span>
+                    <strong id="save-modal-lang" class="text-cyan-400">Roblox Luau</strong>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white text-xs font-bold shadow cursor-pointer">
+                    Simpan Permanen ke Database
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- FIREBASE MODULE + APPLICATION LOGIC                                   -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Inisialisasi ikon Lucide
+        lucide.createIcons();
+
+        // =========================================================================
+        // 1. INISIALISASI DATABASE (FIRESTORE CLOUD + LOCAL STORAGE BACKUP)
+        // =========================================================================
+        let db = null;
+        let auth = null;
+        let firebaseReady = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'scriptfinder-foxraka';
+
+        async function initDatabaseEngine() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    firebaseReady = true;
+                    document.getElementById('db-connection-status').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Cloud Database Aktif`;
+                }
+            } catch (err) {
+                firebaseReady = false;
+                document.getElementById('db-connection-status').innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400"></span> Database Lokal Aktif`;
+            }
+        }
+        initDatabaseEngine();
+
+        // Helper Hash Password Sederhana
+        function hashPassword(pw) {
+            let hash = 0;
+            for (let i = 0; i < pw.length; i++) {
+                hash = ((hash << 5) - hash) + pw.charCodeAt(i);
+                hash |= 0;
+            }
+            return 'fx_' + Math.abs(hash).toString(16) + '_' + pw.length;
+        }
+
+        // Database Abstraction Layer (Menyimpan ke Firestore Public Collection & LocalStorage)
+        async function dbRegisterUser(username, password) {
+            const cleanName = username.trim();
+            const userKey = cleanName.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            const userRecord = {
+                username: cleanName,
+                userKey,
+                passwordHash: hashPassword(password),
+                createdAt: Date.now()
+            };
+
+            // Cek di LocalStorage
+            const localUsers = JSON.parse(localStorage.getItem('foxraka_users') || '{}');
+            if (localUsers[userKey]) {
+                throw new Error('Nama pengguna sudah terdaftar! Silakan pilih tab Masuk (Login).');
+            }
+
+            // Cek & Simpan di Firestore jika tersedia
+            if (firebaseReady && db && auth.currentUser) {
+                const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'foxraka_users', userKey);
+                const snap = await getDoc(userDocRef);
+                if (snap.exists()) {
+                    throw new Error('Nama pengguna sudah terdaftar di database! Silakan Login.');
+                }
+                await setDoc(userDocRef, userRecord);
+            }
+
+            localUsers[userKey] = userRecord;
+            localStorage.setItem('foxraka_users', JSON.stringify(localUsers));
+            return userRecord;
+        }
+
+        async function dbLoginUser(username, password) {
+            const cleanName = username.trim();
+            const userKey = cleanName.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            const passHash = hashPassword(password);
+
+            let foundUser = null;
+
+            // Cek Firestore terlebih dahulu
+            if (firebaseReady && db && auth.currentUser) {
+                try {
+                    const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'foxraka_users', userKey);
+                    const snap = await getDoc(userDocRef);
+                    if (snap.exists()) {
+                        foundUser = snap.data();
+                    }
+                } catch (e) { /* lanjut cek lokal */ }
+            }
+
+            // Cek LocalStorage
+            if (!foundUser) {
+                const localUsers = JSON.parse(localStorage.getItem('foxraka_users') || '{}');
+                foundUser = localUsers[userKey] || null;
+            }
+
+            if (!foundUser) {
+                throw new Error('Nama pengguna belum terdaftar. Silakan klik "Daftar Baru (Register)".');
+            }
+            if (foundUser.passwordHash !== passHash) {
+                throw new Error('Password salah! Silakan periksa kembali password kamu.');
+            }
+            return foundUser;
+        }
+
+        async function dbSaveUserScript(userKey, scriptObj) {
+            const scriptId = 'scr_' + Date.now();
+            const payload = { id: scriptId, ownerKey: userKey, ...scriptObj, savedAt: Date.now() };
+
+            // Simpan ke Firestore
+            if (firebaseReady && db && auth.currentUser) {
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'foxraka_scripts', scriptId);
+                    await setDoc(docRef, payload);
+                } catch (e) { /* fallback lokal */ }
+            }
+
+            // Simpan ke LocalStorage
+            const allScripts = JSON.parse(localStorage.getItem('foxraka_scripts') || '[]');
+            allScripts.unshift(payload);
+            localStorage.setItem('foxraka_scripts', JSON.stringify(allScripts));
+            return payload;
+        }
+
+        async function dbGetUserScripts(userKey) {
+            let results = [];
+            if (firebaseReady && db && auth.currentUser) {
+                try {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'foxraka_scripts');
+                    const snap = await getDocs(colRef);
+                    snap.forEach(d => {
+                        const data = d.data();
+                        if (data.ownerKey === userKey) results.push(data);
+                    });
+                } catch (e) { /* fallback lokal */ }
+            }
+
+            const localScripts = JSON.parse(localStorage.getItem('foxraka_scripts') || '[]')
+                .filter(s => s.ownerKey === userKey);
+
+            // Gabungkan tanpa duplikat berdasarkan ID
+            const map = new Map();
+            [...results, ...localScripts].forEach(item => map.set(item.id, item));
+            return Array.from(map.values()).sort((a, b) => b.savedAt - a.savedAt);
+        }
+
+        async function dbDeleteUserScript(scriptId) {
+            if (firebaseReady && db && auth.currentUser) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'foxraka_scripts', scriptId));
+                } catch (e) { /* ignore */ }
+            }
+            const localScripts = JSON.parse(localStorage.getItem('foxraka_scripts') || '[]')
+                .filter(s => s.id !== scriptId);
+            localStorage.setItem('foxraka_scripts', JSON.stringify(localScripts));
+        }
+
+        // =========================================================================
+        // 2. SISTEM AUTENTIKASI + HUMAN CHECK ("APAKAH ANDA MANUSIA?")
+        // =========================================================================
+        let currentUser = null;
+        let isRegisterMode = false;
+        let captchaAnswer = 12;
+
+        const authGateOverlay = document.getElementById('auth-gate-overlay');
+        const authTabLogin = document.getElementById('auth-tab-login');
+        const authTabRegister = document.getElementById('auth-tab-register');
+        const btnAuthSubmitText = document.getElementById('btn-auth-submit-text');
+        const authAlert = document.getElementById('auth-alert');
+        const authAlertMsg = document.getElementById('auth-alert-msg');
+
+        const humanCheckbox = document.getElementById('human-checkbox');
+        const humanChallengeBox = document.getElementById('human-challenge-box');
+        const humanMathQuestion = document.getElementById('human-math-question');
+        const humanMathAnswer = document.getElementById('human-math-answer');
+        const humanVerifiedBadge = document.getElementById('human-verified-badge');
+
+        function generateMathCaptcha() {
+            const a = Math.floor(Math.random() * 9) + 2;
+            const b = Math.floor(Math.random() * 9) + 1;
+            captchaAnswer = a + b;
+            humanMathQuestion.textContent = `${a} + ${b} = ?`;
+            humanMathAnswer.value = '';
+            humanVerifiedBadge.classList.add('hidden');
+        }
+
+        humanCheckbox.addEventListener('change', () => {
+            if (humanCheckbox.checked) {
+                generateMathCaptcha();
+                humanChallengeBox.classList.remove('hidden');
+                humanMathAnswer.focus();
+            } else {
+                humanChallengeBox.classList.add('hidden');
+                humanVerifiedBadge.classList.add('hidden');
+            }
+        });
+
+        document.getElementById('btn-refresh-captcha').addEventListener('click', generateMathCaptcha);
+
+        humanMathAnswer.addEventListener('input', () => {
+            if (parseInt(humanMathAnswer.value, 10) === captchaAnswer) {
+                humanVerifiedBadge.classList.remove('hidden');
+            } else {
+                humanVerifiedBadge.classList.add('hidden');
+            }
+        });
+
+        authTabLogin.addEventListener('click', () => {
+            isRegisterMode = false;
+            authTabLogin.className = 'py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow transition-all';
+            authTabRegister.className = 'py-2 text-xs font-bold rounded-lg text-fox-muted hover:text-white transition-all';
+            btnAuthSubmitText.textContent = 'Masuk ke ScriptFinder Foxraka';
+            authAlert.classList.add('hidden');
+        });
+
+        authTabRegister.addEventListener('click', () => {
+            isRegisterMode = true;
+            authTabRegister.className = 'py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow transition-all';
+            authTabLogin.className = 'py-2 text-xs font-bold rounded-lg text-fox-muted hover:text-white transition-all';
+            btnAuthSubmitText.textContent = 'Daftar Akun & Masuk Sekarang';
+            authAlert.classList.add('hidden');
+        });
+
+        document.getElementById('btn-toggle-pass').addEventListener('click', () => {
+            const passInput = document.getElementById('auth-password');
+            passInput.type = passInput.type === 'password' ? 'text' : 'password';
+        });
+
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            authAlert.classList.add('hidden');
+
+            const username = document.getElementById('auth-username').value.trim();
+            const password = document.getElementById('auth-password').value;
+
+            if (!humanCheckbox.checked || parseInt(humanMathAnswer.value, 10) !== captchaAnswer) {
+                authAlertMsg.textContent = 'Centang "Apakah Anda manusia?" dan isi jawaban hitungan dengan benar!';
+                authAlert.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                let userObj;
+                if (isRegisterMode) {
+                    userObj = await dbRegisterUser(username, password);
+                    showToast(`Akun "${userObj.username}" berhasil didaftarkan ke database!`, 'success');
+                } else {
+                    userObj = await dbLoginUser(username, password);
+                    showToast(`Selamat datang kembali, ${userObj.username}!`, 'success');
+                }
+
+                currentUser = userObj;
+                localStorage.setItem('foxraka_active_session', JSON.stringify(userObj));
+                applyLoggedInUser(userObj);
+            } catch (err) {
+                authAlertMsg.textContent = err.message;
+                authAlert.classList.remove('hidden');
+            }
+        });
+
+        function applyLoggedInUser(userObj) {
+            authGateOverlay.classList.add('hidden');
+            document.getElementById('navbar-username').textContent = userObj.username;
+            document.getElementById('dash-welcome-name').textContent = userObj.username;
+            document.getElementById('user-avatar-initial').textContent = userObj.username.charAt(0).toUpperCase();
+            refreshDashboardData();
+        }
+
+        document.getElementById('btn-logout').addEventListener('click', () => {
+            currentUser = null;
+            localStorage.removeItem('foxraka_active_session');
+            humanCheckbox.checked = false;
+            humanChallengeBox.classList.add('hidden');
+            humanVerifiedBadge.classList.add('hidden');
+            document.getElementById('auth-password').value = '';
+            authGateOverlay.classList.remove('hidden');
+            showToast('Kamu telah keluar dari akun.', 'info');
+        });
+
+        // =========================================================================
+        // 3. NAVIGASI TAB & URL HASH (#Scriptfinder-foxraka-...)
+        // =========================================================================
+        const ROUTE_MAP = {
+            'dashboard': {
+                hash: '#Scriptfinder-foxraka-dashboard',
+                title: 'ScriptFinder Foxraka - Dashboard',
+                viewId: 'view-dashboard'
+            },
+            'scriptfinder': {
+                hash: '#Scriptfinder-foxraka-scriptfinder',
+                title: 'ScriptFinder Foxraka - ScriptFinder',
+                viewId: 'view-scriptfinder'
+            },
+            'ai-asisten': {
+                hash: '#Scriptfinder-foxraka-ai-asisten',
+                title: 'ScriptFinder Foxraka - AI Asisten',
+                viewId: 'view-ai-asisten'
+            },
+            'credit': {
+                hash: '#Scriptfinder-foxraka-credit',
+                title: 'ScriptFinder Foxraka - Credit',
+                viewId: 'view-credit'
+            }
+        };
+
+        window.navigateToTab = function(tabKey, updateHash = true) {
+            const route = ROUTE_MAP[tabKey] || ROUTE_MAP['dashboard'];
+
+            // Sembunyikan semua view, tampilkan view terpilih
+            document.querySelectorAll('.tab-view').forEach(v => {
+                v.classList.add('hidden');
+                v.classList.remove('flex');
+            });
+            const activeView = document.getElementById(route.viewId);
+            if (activeView) {
+                activeView.classList.remove('hidden');
+                activeView.classList.add('flex');
+            }
+
+            // Update tombol tab aktif di navbar
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tabKey) {
+                    btn.className = 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all whitespace-nowrap bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow cursor-pointer';
+                } else {
+                    btn.className = 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap text-fox-muted hover:text-white hover:bg-fox-hover cursor-pointer';
+                }
+            });
+
+            // Update URL Hash & Title
+            document.title = route.title;
+            document.getElementById('current-route-pill').textContent = route.hash;
+            if (updateHash && window.location.hash !== route.hash) {
+                history.replaceState(null, '', route.hash);
+            }
+
+            if (tabKey === 'dashboard') refreshDashboardData();
+        };
+
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => navigateToTab(btn.dataset.tab, true));
+        });
+
+        function syncTabFromUrlHash() {
+            const h = window.location.hash.toLowerCase();
+            if (h.includes('scriptfinder') && !h.includes('dashboard') && !h.includes('ai-asisten') && !h.includes('credit')) {
+                navigateToTab('scriptfinder', false);
+            } else if (h.includes('ai-asisten')) {
+                navigateToTab('ai-asisten', false);
+            } else if (h.includes('credit')) {
+                navigateToTab('credit', false);
+            } else {
+                navigateToTab('dashboard', true);
+            }
+        }
+        window.addEventListener('hashchange', syncTabFromUrlHash);
+
+        // =========================================================================
+        // 4. DATA CONTOH SKRIP (TERMASUK ROBLOX LUAU)
+        // =========================================================================
+        const SCRIPT_PRESETS = {
+            'roblox-lua': {
+                main: `-- Script Server Roblox Studio: Leaderstats & DataStore
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local PlayerData = DataStoreService:GetDataStore("FoxrakaPlayerStats_v1")
+
+Players.PlayerAdded:Connect(function(player)
+    local leaderstats = Instance.new("Folder")
+    leaderstats.Name = "leaderstats"
+    leaderstats.Parent = player
+
+    local Coins = Instance.new("IntValue")
+    Coins.Name = "Coins"
+    Coins.Value = 0
+    Coins.Parent = leaderstats
+
+    -- Mengambil data tanpa pcall (Berisiko error jika server Roblox down!)
+    local savedCoins = PlayerData:GetAsync("User_" .. player.UserId)
+    if savedCoins then
+        Coins.Value = savedCoins
+    end
+
+    -- Loop bonus koin otomatis
+    while true do
+        wait(5) -- Deprecated di Luau modern, sebaiknya gunakan task.wait(5)
+        Coins.Value = Coins.Value + 10
+    end
+end)`,
+                search: `    -- Mengambil data tanpa pcall (Berisiko error jika server Roblox down!)
+    local savedCoins = PlayerData:GetAsync("User_" .. player.UserId)`
+            },
+            'js-auth': {
+                main: `// Sistem Autentikasi Pengguna & Manajemen Token
+async function loginUser(username, password) {
+    try {
+        const response = await fetch('https://api.contoh.id/v1/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+
+        const data = await response.json();
+
+        if (data.token) {
+            localStorage.setItem('auth_token', data.token);
+            console.log('Login berhasil untuk:', username);
+            return true;
+        }
+        return false;
+    } catch (error) {
+        console.error('Terjadi kesalahan saat login:', error);
+        return false;
+    }
+}`,
+                search: `localStorage.setItem('auth_token', data.token);`
+            },
+            'py-api': {
+                main: `import requests
+import time
+
+def fetch_all_transactions(api_url, api_key):
+    results = []
+    page = 1
+    while True:
+        headers = {"Authorization": f"Bearer {api_key}"}
+        resp = requests.get(f"{api_url}?page={page}", headers=headers)
+        if resp.status_code != 200:
+            break
+        payload = resp.json()
+        for item in payload["items"]:
+            if item["status"] == "PENDING" and item["amount"] > 1000000:
+                results.append(item)
+        page += 1
+        time.sleep(0.5)
+    return results`,
+                search: `        for item in payload["items"]:
+            if item["status"] == "PENDING" and item["amount"] > 1000000:
+                results.append(item)`
+            },
+            'php-sql': {
+                main: `<?php
+$conn = new mysqli("localhost", "root", "", "toko_online");
+
+if ($_SERVER["REQUEST_METHOD"] == "GET" && isset($_GET['kategori'])) {
+    $kategori = $_GET['kategori'];
+    
+    // Rentan SQL Injection!
+    $sql = "SELECT id, nama_produk, harga FROM produk WHERE kategori = '$kategori'";
+    $result = $conn->query($sql);
+
+    if ($result->num_rows > 0) {
+        while($row = $result->fetch_assoc()) {
+            echo "Produk: " . $row["nama_produk"] . "<br>";
+        }
+    }
+}
+?>`,
+                search: `    $sql = "SELECT id, nama_produk, harga FROM produk WHERE kategori = '$kategori'";
+    $result = $conn->query($sql);`
+            }
+        };
+
+        // =========================================================================
+        // 5. DETEKSI JENIS SKRIP OTOMATIS & AI AUTO-CHECK (MERAH PARAH & KUNING)
+        // =========================================================================
+        const mainInput = document.getElementById('main-script-input');
+        const searchInput = document.getElementById('search-script-input');
+        const mainGutter = document.getElementById('main-gutter');
+        const searchGutter = document.getElementById('search-gutter');
+        const mainLineCount = document.getElementById('main-line-count');
+
+        const optIgnoreWs = document.getElementById('opt-ignore-ws');
+        const optCaseSensitive = document.getElementById('opt-case-sensitive');
+        const optRegex = document.getElementById('opt-regex');
+        const optAutoJump = document.getElementById('opt-auto-jump');
+        const regexErrorBanner = document.getElementById('regex-error-banner');
+        const regexErrorText = document.getElementById('regex-error-text');
+
+        const highlightOutputWrapper = document.getElementById('highlight-output-wrapper');
+        const matchBadge = document.getElementById('match-badge');
+        const matchNavLabel = document.getElementById('match-nav-label');
+        const btnPrevMatch = document.getElementById('btn-prev-match');
+        const btnNextMatch = document.getElementById('btn-next-match');
+
+        const detectionRadarBar = document.getElementById('detection-radar-bar');
+        const targetRadarRow = document.getElementById('target-radar-row');
+        const diagRadarRow = document.getElementById('diag-radar-row');
+        const detectionChipsContainer = document.getElementById('detection-chips-container');
+        const diagChipsContainer = document.getElementById('diag-chips-container');
+
+        const btnUndo = document.getElementById('btn-undo');
+        const undoCountSpan = document.getElementById('undo-count');
+
+        let currentMatches = [];
+        let currentMatchIndex = -1;
+        let lineDiagnostics = []; // [{ line: Number, severity: 'critical' | 'warning', message: String }]
+        let detectedScriptPlatform = "Roblox Luau";
+        let totalBlocksReplacedStat = 0;
+        let undoStack = [];
+        let recentlyReplacedRanges = [];
+        let lastReplacedBlocks = [];
+        let lastAiAnalysisText = "";
+        let autoCheckDebounceTimer = null;
+
+        // Fungsi Deteksi Jenis/Platform Skrip secara Cerdas
+        function detectScriptPlatform(code) {
+            if (!code || !code.trim()) return "Menunggu Skrip...";
+            if (/game:GetService|Instance\.new|Players\.PlayerAdded|ReplicatedStorage|Workspace|DataStoreService|task\.wait|RemoteEvent|Humanoid/.test(code)) {
+                return "Roblox Studio (Luau)";
+            }
+            if (/RegisterNetEvent|TriggerServerEvent|Citizen\.CreateThread|ESX|QBCore/.test(code)) {
+                return "FiveM Script (Lua)";
+            }
+            if (/local\s+\w+\s*=|function\s+[\w.:]+\(|elseif\b|then\b/.test(code)) {
+                return "Lua Script";
+            }
+            if (/<\?php|\$_GET|\$_POST|\$conn->|mysqli/.test(code)) {
+                return "PHP Backend";
+            }
+            if (/def\s+\w+\(|import\s+\w+|from\s+\w+\s+import|elif\b/.test(code)) {
+                return "Python Script";
+            }
+            if (/using\s+UnityEngine|MonoBehaviour|void\s+Start\(\)|void\s+Update\(\)/.test(code)) {
+                return "C# Unity Script";
+            }
+            if (/<!DOCTYPE html>|<html|<div|<script>/.test(code)) {
+                return "HTML / Web Frontend";
+            }
+            if (/const\s+|let\s+|async\s+function|document\.querySelector|fetch\(|require\(|export\s+default/.test(code)) {
+                return "JavaScript / Node.js";
+            }
+            return "General Source Code";
+        }
+
+        // Pemindai Diagnostik Baris Cepat (Merah Parah vs Kuning Warning)
+        function runFastDiagnosticScan(code) {
+            const lines = code.split('\n');
+            const findings = [];
+            let openParens = 0;
+            let openBraces = 0;
+
+            lines.forEach((rawLine, idx) => {
+                const lineNum = idx + 1;
+                const trimmed = rawLine.trim();
+                if (!trimmed || trimmed.startsWith('--') || trimmed.startsWith('//') || trimmed.startsWith('#')) return;
+
+                // Hitung keseimbangan kurung dasar
+                for (const ch of rawLine) {
+                    if (ch === '(') openParens++;
+                    if (ch === ')') openParens--;
+                    if (ch === '{') openBraces++;
+                    if (ch === '}') openBraces--;
+                }
+
+                // --- ATURAN MERAH PARAH (CRITICAL) ---
+                if (/:GetAsync\(|:SetAsync\(|:UpdateAsync\(/.test(rawLine) && !code.includes('pcall')) {
+                    findings.push({
+                        line: lineNum,
+                        severity: 'critical',
+                        message: 'DataStore tanpa pcall()! Bisa crash fatal jika server Roblox gagal merespons.'
+                    });
+                }
+                if (/SELECT\s+.*\$[a-zA-Z0-9_]+/i.test(rawLine)) {
+                    findings.push({
+                        line: lineNum,
+                        severity: 'critical',
+                        message: 'Celah SQL Injection Parah! Variabel dimasukkan langsung ke kueri SQL.'
+                    });
+                }
+                if (/\.innerHTML\s*=/.test(rawLine)) {
+                    findings.push({
+                        line: lineNum,
+                        severity: 'critical',
+                        message: 'Potensi XSS Berbahaya! Menggunakan .innerHTML secara langsung.'
+                    });
+                }
+                if (/\beval\s*\(|\bexec\s*\(/.test(rawLine)) {
+                    findings.push({
+                        line: lineNum,
+                        severity: 'critical',
+                        message: 'Penggunaan eval()/exec() sangat berbahaya (Remote Code Execution).'
+                    });
+                }
+                if (/while\s+true\s+do/.test(rawLine) && !/wait\(|task\.wait\(/.test(code.slice(code.indexOf(rawLine)))) {
+                    findings.push({
+                        line: lineNum,
+                        severity: 'critical',
+                        message: 'Infinite loop tanpa delay! Akan membuat game/server hang total.'
+                    });
+                }
+
+                // --- ATURAN KUNING TIDAK TERLALU PARAH (WARNING) ---
+                if (/\bwait\s*\(/.test(rawLine) && !/task\.wait\s*\(/.test(rawLine) && detectedScriptPlatform.includes('Roblox')) {
+                    findings.push({
+                        line: lineNum,
+                        severity: 'warning',
+                        message: 'Fungsi wait() sudah lawas (deprecated). Disarankan memakai task.wait().'
+                    });
+                }
+                if (/\bspawn\s*\(/.test(rawLine) && !/task\.spawn\s*\(/.test(rawLine) && detectedScriptPlatform.includes('Roblox')) {
+                    findings.push({
+                        line: lineNum,
+                        severity: 'warning',
+                        message: 'Gunakan task.spawn() dibanding spawn() agar tidak terkena throttling.'
+                    });
+                }
+                if (/localStorage\.setItem\(.*token/i.test(rawLine)) {
+                    findings.push({
+                        line: lineNum,
+                        severity: 'warning',
+                        message: 'Token disimpan di localStorage (kurang aman dibanding HttpOnly Cookie).'
+                    });
+                }
+                if (/console\.log\(|print\(/.test(rawLine)) {
+                    findings.push({
+                        line: lineNum,
+                        severity: 'warning',
+                        message: 'Sisa log debugging ditemukan; hapus sebelum rilis produksi.'
+                    });
+                }
+            });
+
+            if (openParens !== 0 || openBraces !== 0) {
+                findings.push({
+                    line: lines.length,
+                    severity: 'critical',
+                    message: 'Tanda kurung "(" atau kurung kurawal "{" tidak seimbang (Syntax Error).'
+                });
+            }
+
+            return findings;
+        }
+
+        // Jalankan AI Auto-Check (Kombinasi Pemindai Cepat + Analisis Gemini AI)
+        async function executeAiAutoCheck(useDeepAi = false) {
+            const code = mainInput.value;
+            detectedScriptPlatform = detectScriptPlatform(code);
+            document.getElementById('detected-script-type-text').textContent = detectedScriptPlatform;
+            document.getElementById('stat-detected-lang').textContent = detectedScriptPlatform;
+
+            if (!code.trim()) {
+                lineDiagnostics = [];
+                updateDiagnosticBadges();
+                performHighlight(false);
+                return;
+            }
+
+            document.getElementById('autocheck-status-text').textContent = useDeepAi ? 'Memindai dengan Gemini AI...' : 'Auto-Check Aktif';
+            lineDiagnostics = runFastDiagnosticScan(code);
+
+            if (useDeepAi) {
+                const btnCheck = document.getElementById('btn-run-ai-autocheck');
+                const labelCheck = document.getElementById('btn-autocheck-label');
+                btnCheck.disabled = true;
+                labelCheck.textContent = 'AI Memeriksa...';
+
+                try {
+                    const numberedCode = code.split('\n').map((l, i) => `${i + 1}: ${l}`).join('\n');
+                    const sysPrompt = `Anda adalah compiler & code auditor ahli. Periksa kode bernomor baris berikut.
+Identifikasi jenis skrip (misal: Roblox Studio Luau, JavaScript, Python, PHP) dan temukan baris yang salah.
+Kembalikan HANYA format JSON valid tanpa markdown dengan struktur:
+{"platform":"Nama Platform","issues":[{"line":1,"severity":"critical","message":"Penjelasan singkat"}]}
+Gunakan severity "critical" untuk error fatal/celah berbahaya (merah parah), dan "warning" untuk peringatan ringan/deprecated (kuning).`;
+
+                    const rawRes = await callGeminiWithRetry(`Periksa skrip ini:\n${numberedCode}`, sysPrompt, 1);
+                    const cleanedJson = rawRes.replace(/^```json\n?/i, '').replace(/\n?```$/i, '').trim();
+                    const parsed = JSON.parse(cleanedJson);
+
+                    if (parsed.platform) {
+                        detectedScriptPlatform = parsed.platform;
+                        document.getElementById('detected-script-type-text').textContent = detectedScriptPlatform;
+                        document.getElementById('stat-detected-lang').textContent = detectedScriptPlatform;
+                    }
+                    if (Array.isArray(parsed.issues)) {
+                        lineDiagnostics = parsed.issues.filter(it => it.line >= 1 && it.line <= code.split('\n').length);
+                    }
+                    showToast(`AI Auto-Check selesai! Terdeteksi: ${detectedScriptPlatform}`, 'success');
+                } catch (e) {
+                    showToast(`Pemeriksaan selesai (${lineDiagnostics.length} temuan terdeteksi).`, 'info');
+                } finally {
+                    btnCheck.disabled = false;
+                    labelCheck.textContent = 'AI Auto-Check Skrip';
+                }
+            }
+
+            document.getElementById('autocheck-status-text').textContent = `Selesai (${lineDiagnostics.length} catatan)`;
+            updateDiagnosticBadges();
+            performHighlight(false);
+        }
+
+        function updateDiagnosticBadges() {
+            const criticalCount = lineDiagnostics.filter(d => d.severity === 'critical').length;
+            const warningCount = lineDiagnostics.filter(d => d.severity !== 'critical').length;
+
+            document.getElementById('count-critical').textContent = criticalCount;
+            document.getElementById('count-warning').textContent = warningCount;
+            document.getElementById('stat-issues-count').textContent = lineDiagnostics.length;
+
+            if (lineDiagnostics.length > 0) {
+                diagRadarRow.classList.remove('hidden');
+                diagRadarRow.classList.add('flex');
+                diagChipsContainer.innerHTML = lineDiagnostics.map((d) => {
+                    const isCrit = d.severity === 'critical';
+                    const cls = isCrit
+                        ? 'bg-red-500/20 hover:bg-red-500/35 text-red-200 border-red-500/50'
+                        : 'bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border-amber-500/50';
+                    const icon = isCrit ? '🔴' : '🟡';
+                    return `<button type="button" onclick="jumpToLine(${d.line})" title="${escapeHtml(d.message)}" class="shrink-0 px-2 py-0.5 rounded text-[11px] font-mono border transition-colors cursor-pointer ${cls}">
+                        ${icon} Baris ${d.line}: ${escapeHtml(d.message.slice(0, 34))}${d.message.length > 34 ? '...' : ''}
+                    </button>`;
+                }).join('');
+            } else {
+                diagRadarRow.classList.add('hidden');
+                diagRadarRow.classList.remove('flex');
+                diagChipsContainer.innerHTML = '';
+            }
+            updateRadarVisibility();
+        }
+
+        function updateRadarVisibility() {
+            const hasTargets = currentMatches.length > 0;
+            const hasDiags = lineDiagnostics.length > 0;
+            if (hasTargets || hasDiags) {
+                detectionRadarBar.classList.remove('hidden');
+            } else {
+                detectionRadarBar.classList.add('hidden');
+            }
+        }
+
+        window.jumpToLine = function(lineNum) {
+            const row = document.getElementById(`code-line-${lineNum}`);
+            if (row) {
+                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                row.classList.add('ring-2', 'ring-white/60');
+                setTimeout(() => row.classList.remove('ring-2', 'ring-white/60'), 1400);
+            }
+        };
+
+        document.getElementById('btn-run-ai-autocheck').addEventListener('click', () => executeAiAutoCheck(true));
+
+        // =========================================================================
+        // 6. MESIN PENCARI & PENYOROT BLOK (UNGU ELEKTRIK + DIAGNOSTIK MERAH/KUNING)
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-fox-surface border-fox-border text-white',
+                success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+                error: 'bg-red-950/95 border-red-500/60 text-red-200'
+            };
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-semibold flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type]}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function getLineNumberAt(text, index) {
+            return text.slice(0, index).split('\n').length;
+        }
+
+        function updateGutter(textarea, gutterEl, countBadge = null) {
+            const lines = textarea.value.split('\n').length;
+            let gutterHtml = '';
+            for (let i = 1; i <= lines; i++) {
+                gutterHtml += i + '<br>';
+            }
+            gutterEl.innerHTML = gutterHtml;
+            if (countBadge) countBadge.textContent = `${lines} baris`;
+        }
+
+        mainInput.addEventListener('scroll', () => { mainGutter.scrollTop = mainInput.scrollTop; });
+        searchInput.addEventListener('scroll', () => { searchGutter.scrollTop = searchInput.scrollTop; });
+
+        function performHighlight(autoScrollToFirst = true) {
+            const sourceCode = mainInput.value;
+            const queryCode = searchInput.value;
+            const ignoreWs = optIgnoreWs.checked;
+            const caseSensitive = optCaseSensitive.checked;
+            const useRegex = optRegex.checked;
+
+            regexErrorBanner.classList.add('hidden');
+            currentMatches = [];
+
+            if (!sourceCode) {
+                highlightOutputWrapper.innerHTML = `<div class="p-6 text-center text-fox-muted text-xs italic">Belum ada skrip utama. Tempel kode Anda di panel kiri.</div>`;
+                updateMatchUI(false);
+                return;
+            }
+
+            if (!queryCode.trim() && queryCode.length === 0) {
+                renderHighlightedLines(sourceCode, [], recentlyReplacedRanges);
+                updateMatchUI(false);
+                return;
+            }
+
+            let rawRanges = [];
+            try {
+                if (useRegex) {
+                    const flags = caseSensitive ? 'g' : 'gi';
+                    const regex = new RegExp(queryCode, flags);
+                    let match;
+                    let safetyCounter = 0;
+                    while ((match = regex.exec(sourceCode)) !== null && safetyCounter < 2000) {
+                        if (match[0].length === 0) { regex.lastIndex++; continue; }
+                        rawRanges.push({ start: match.index, end: match.index + match[0].length });
+                        safetyCounter++;
+                    }
+                } else if (ignoreWs) {
+                    const trimmedQuery = queryCode.trim();
+                    if (trimmedQuery.length > 0) {
+                        const escaped = trimmedQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        const flexiblePattern = escaped.replace(/\s+/g, '\\s+');
+                        const flags = caseSensitive ? 'g' : 'gi';
+                        const regex = new RegExp(flexiblePattern, flags);
+                        let match;
+                        let safetyCounter = 0;
+                        while ((match = regex.exec(sourceCode)) !== null && safetyCounter < 2000) {
+                            rawRanges.push({ start: match.index, end: match.index + match[0].length });
+                            safetyCounter++;
+                        }
+                    }
+                } else {
+                    const hay = caseSensitive ? sourceCode : sourceCode.toLowerCase();
+                    const needle = caseSensitive ? queryCode : queryCode.toLowerCase();
+                    let pos = 0;
+                    while (pos < hay.length) {
+                        const foundIdx = hay.indexOf(needle, pos);
+                        if (foundIdx === -1) break;
+                        rawRanges.push({ start: foundIdx, end: foundIdx + needle.length });
+                        pos = foundIdx + Math.max(1, needle.length);
+                    }
+                }
+            } catch (err) {
+                regexErrorBanner.classList.remove('hidden');
+                regexErrorText.textContent = `Kesalahan Regex: ${err.message}`;
+                renderHighlightedLines(sourceCode, [], recentlyReplacedRanges);
+                updateMatchUI(false);
+                return;
+            }
+
+            currentMatches = rawRanges.map(r => ({
+                start: r.start,
+                end: r.end,
+                startLine: getLineNumberAt(sourceCode, r.start),
+                endLine: getLineNumberAt(sourceCode, Math.max(r.start, r.end - 1)),
+                text: sourceCode.slice(r.start, r.end)
+            }));
+
+            renderHighlightedLines(sourceCode, currentMatches, recentlyReplacedRanges);
+            updateMatchUI(autoScrollToFirst && optAutoJump.checked);
+        }
+
+        function renderHighlightedLines(sourceCode, matchRanges, greenRanges = []) {
+            let events = [];
+            matchRanges.forEach((r, idx) => events.push({ start: r.start, end: r.end, type: 'target', idx }));
+            greenRanges.forEach((r, idx) => {
+                const overlaps = matchRanges.some(m => !(r.end <= m.start || r.start >= m.end));
+                if (!overlaps) events.push({ start: r.start, end: r.end, type: 'green', idx });
+            });
+            events.sort((a, b) => a.start - b.start);
+
+            let markedHtml = '';
+            let cursor = 0;
+
+            events.forEach((ev) => {
+                if (ev.start < cursor) return;
+                if (ev.start > cursor) markedHtml += escapeHtml(sourceCode.slice(cursor, ev.start));
+                const matchedText = sourceCode.slice(ev.start, ev.end);
+                const subLines = matchedText.split('\n');
+                const wrappedSubLines = subLines.map(sub => {
+                    if (ev.type === 'target') {
+                        return `<span class="highlight-target" data-match-idx="${ev.idx}">${escapeHtml(sub)}</span>`;
+                    } else {
+                        return `<span class="highlight-green">${escapeHtml(sub)}</span>`;
+                    }
+                }).join('\n');
+
+                markedHtml += wrappedSubLines;
+                cursor = ev.end;
+            });
+
+            if (cursor < sourceCode.length) markedHtml += escapeHtml(sourceCode.slice(cursor));
+
+            // Map diagnostik AI berdasarkan nomor baris
+            const diagMap = new Map();
+            lineDiagnostics.forEach(d => {
+                // Prioritaskan critical jika ada lebih dari 1 temuan di baris yang sama
+                if (!diagMap.has(d.line) || d.severity === 'critical') {
+                    diagMap.set(d.line, d);
+                }
+            });
+
+            const lines = markedHtml.split('\n');
+            const rowsHtml = lines.map((lineHtml, lineIdx) => {
+                const lineNum = lineIdx + 1;
+                const hasTarget = lineHtml.includes('class="highlight-target"');
+                const hasGreen = lineHtml.includes('class="highlight-green"');
+                const diag = diagMap.get(lineNum);
+
+                let rowClass = 'hover:bg-white/[0.02]';
+                let gutterClass = 'text-fox-muted bg-[#07090e] border-r-fox-border/60';
+                let diagBadgeHtml = '';
+
+                if (diag) {
+                    if (diag.severity === 'critical') {
+                        rowClass = 'diag-row-critical';
+                        gutterClass = 'diag-gutter-critical border-r-red-500/60';
+                        diagBadgeHtml = `<span class="ml-3 px-2 py-0.5 rounded bg-red-950/90 border border-red-500/60 text-[10px] text-red-200 font-sans inline-flex items-center gap-1 select-none" title="${escapeHtml(diag.message)}">🚨 ${escapeHtml(diag.message)}</span>`;
+                    } else {
+                        rowClass = 'diag-row-warning';
+                        gutterClass = 'diag-gutter-warning border-r-amber-500/60';
+                        diagBadgeHtml = `<span class="ml-3 px-2 py-0.5 rounded bg-amber-950/90 border border-amber-500/60 text-[10px] text-amber-200 font-sans inline-flex items-center gap-1 select-none" title="${escapeHtml(diag.message)}">⚠️ ${escapeHtml(diag.message)}</span>`;
+                    }
+                } else if (hasTarget) {
+                    rowClass = 'bg-fuchsia-950/20';
+                    gutterClass = 'text-fuchsia-300 font-bold bg-fuchsia-950/30 border-r-fuchsia-500/50';
+                } else if (hasGreen) {
+                    rowClass = 'bg-emerald-950/20';
+                    gutterClass = 'text-emerald-300 font-bold bg-emerald-950/30 border-r-emerald-500/50';
+                }
+
+                return `<div id="code-line-${lineNum}" data-line="${lineNum}" class="code-row flex items-center leading-6 ${rowClass}">
+                    <div class="line-gutter w-12 shrink-0 px-2 text-right select-none border-r ${gutterClass} flex items-center justify-end gap-1">
+                        <span class="active-arrow hidden text-fuchsia-400 text-[10px]">▶</span>
+                        <span>${lineNum}</span>
+                    </div>
+                    <div class="px-3 whitespace-pre flex-1 flex items-center">${lineHtml || ' '}${diagBadgeHtml}</div>
+                </div>`;
+            }).join('');
+
+            highlightOutputWrapper.innerHTML = rowsHtml;
+        }
+
+        function updateMatchUI(shouldAutoScroll = true) {
+            const count = currentMatches.length;
+            if (count > 0) {
+                matchBadge.textContent = `${count} blok ungu ditemukan`;
+                matchBadge.className = 'text-xs font-mono px-2.5 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 font-bold';
+                btnPrevMatch.disabled = false;
+                btnNextMatch.disabled = false;
+
+                targetRadarRow.classList.remove('hidden');
+                targetRadarRow.classList.add('flex');
+                detectionChipsContainer.innerHTML = currentMatches.map((m, idx) => {
+                    const lineLabel = m.startLine === m.endLine ? `Baris ${m.startLine}` : `Baris ${m.startLine}-${m.endLine}`;
+                    return `<button type="button" onclick="focusMatch(${idx}, true)" data-chip-idx="${idx}" class="radar-chip shrink-0 px-2 py-0.5 rounded text-[11px] font-mono bg-fox-surface hover:bg-fuchsia-500/20 text-fox-text border border-fox-border transition-colors cursor-pointer">
+                        #${idx + 1} (${lineLabel})
+                    </button>`;
+                }).join('');
+
+                if (currentMatchIndex < 0 || currentMatchIndex >= count) currentMatchIndex = 0;
+                focusMatch(currentMatchIndex, shouldAutoScroll);
+            } else {
+                matchBadge.textContent = searchInput.value.trim() ? '0 ditemukan' : '0 blok';
+                matchBadge.className = 'text-xs font-mono px-2 py-0.5 rounded-full bg-fox-bg text-fox-muted border border-fox-border';
+                btnPrevMatch.disabled = true;
+                btnNextMatch.disabled = true;
+                targetRadarRow.classList.add('hidden');
+                targetRadarRow.classList.remove('flex');
+                detectionChipsContainer.innerHTML = '';
+                currentMatchIndex = -1;
+                matchNavLabel.textContent = '0 / 0';
+            }
+            updateRadarVisibility();
+        }
+
+        window.focusMatch = function(index, shouldScroll = true) {
+            const count = currentMatches.length;
+            if (count === 0) return;
+            currentMatchIndex = (index + count) % count;
+            matchNavLabel.textContent = `${currentMatchIndex + 1} / ${count}`;
+
+            document.querySelectorAll('.radar-chip').forEach((chip, idx) => {
+                if (idx === currentMatchIndex) {
+                    chip.className = 'radar-chip shrink-0 px-2 py-0.5 rounded text-[11px] font-mono bg-fuchsia-600 text-white border border-fuchsia-400 font-bold shadow-sm cursor-pointer';
+                } else {
+                    chip.className = 'radar-chip shrink-0 px-2 py-0.5 rounded text-[11px] font-mono bg-fox-surface hover:bg-fuchsia-500/20 text-fox-text border border-fox-border transition-colors cursor-pointer';
+                }
+            });
+
+            document.querySelectorAll('.highlight-target.active-match').forEach(el => el.classList.remove('active-match'));
+            document.querySelectorAll('.active-arrow').forEach(el => el.classList.add('hidden'));
+
+            const activeSpans = document.querySelectorAll(`.highlight-target[data-match-idx="${currentMatchIndex}"]`);
+            activeSpans.forEach(el => el.classList.add('active-match'));
+
+            const matchObj = currentMatches[currentMatchIndex];
+            const targetRow = document.getElementById(`code-line-${matchObj.startLine}`);
+            if (targetRow) {
+                const arrow = targetRow.querySelector('.active-arrow');
+                if (arrow) arrow.classList.remove('hidden');
+            }
+
+            if (shouldScroll && activeSpans.length > 0) {
+                activeSpans[0].scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+            }
+        };
+
+        btnPrevMatch.addEventListener('click', () => focusMatch(currentMatchIndex - 1, true));
+        btnNextMatch.addEventListener('click', () => focusMatch(currentMatchIndex + 1, true));
+
+        // =========================================================================
+        // 7. AUTO-REPLACE, UNDO & SALIN HASIL SKRIP / BLOK BARU
+        // =========================================================================
+        const replaceResultCard = document.getElementById('replace-result-card');
+        const replaceResultSummary = document.getElementById('replace-result-summary');
+        const replaceResultPreview = document.getElementById('replace-result-preview');
+        const btnCopyResultScript = document.getElementById('btn-copy-result-script');
+        const btnCopyNewBlocksOnly = document.getElementById('btn-copy-new-blocks-only');
+        const btnCardCopyFull = document.getElementById('btn-card-copy-full');
+        const btnCardCopyBlock = document.getElementById('btn-card-copy-block');
+
+        function copyTextToClipboard(text, successMsg, triggerBtn = null, tempBadgeText = 'Tersalin!') {
+            if (!text) {
+                showToast('Tidak ada teks kode untuk disalin.', 'error');
+                return;
+            }
+            const tempArea = document.createElement('textarea');
+            tempArea.value = text;
+            tempArea.style.position = 'fixed';
+            tempArea.style.opacity = '0';
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+                if (triggerBtn) {
+                    const originalHtml = triggerBtn.innerHTML;
+                    triggerBtn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i><span>${tempBadgeText}</span>`;
+                    lucide.createIcons();
+                    setTimeout(() => {
+                        triggerBtn.innerHTML = originalHtml;
+                        lucide.createIcons();
+                    }, 1800);
+                }
+            } catch (e) {
+                showToast('Gagal menyalin otomatis. Gunakan Ctrl+C.', 'error');
+            } finally {
+                document.body.removeChild(tempArea);
+            }
+        }
+
+        function updatePostReplaceUI(newBlocksArray, summaryText) {
+            lastReplacedBlocks = newBlocksArray || [];
+            if (lastReplacedBlocks.length > 0) {
+                btnCopyNewBlocksOnly.classList.remove('hidden');
+                btnCopyNewBlocksOnly.classList.add('flex');
+                replaceResultCard.classList.remove('hidden');
+                replaceResultCard.classList.add('flex');
+                replaceResultSummary.textContent = summaryText;
+                replaceResultPreview.textContent = lastReplacedBlocks.join('\n\n// --- Blok Berikutnya ---\n');
+            } else {
+                btnCopyNewBlocksOnly.classList.add('hidden');
+                btnCopyNewBlocksOnly.classList.remove('flex');
+                replaceResultCard.classList.add('hidden');
+                replaceResultCard.classList.remove('flex');
+                replaceResultPreview.textContent = '';
+            }
+        }
+
+        btnCopyResultScript.addEventListener('click', () => {
+            copyTextToClipboard(mainInput.value, 'Tersalin! Seluruh skrip hasil akhir disalin.', btnCopyResultScript);
+        });
+        btnCopyNewBlocksOnly.addEventListener('click', () => {
+            copyTextToClipboard(lastReplacedBlocks.join('\n\n'), `Tersalin! ${lastReplacedBlocks.length} blok baru disalin.`, btnCopyNewBlocksOnly);
+        });
+        btnCardCopyFull.addEventListener('click', () => {
+            copyTextToClipboard(mainInput.value, 'Tersalin! Skrip lengkap yang diperbarui disalin.', btnCardCopyFull);
+        });
+        btnCardCopyBlock.addEventListener('click', () => {
+            copyTextToClipboard(lastReplacedBlocks.join('\n\n'), 'Tersalin! Potongan blok pengganti disalin.', btnCardCopyBlock);
+        });
+        document.getElementById('btn-close-replace-card').addEventListener('click', () => {
+            replaceResultCard.classList.add('hidden');
+            replaceResultCard.classList.remove('flex');
+        });
+
+        function pushUndoState(codeSnapshot) {
+            undoStack.push(codeSnapshot);
+            if (undoStack.length > 25) undoStack.shift();
+            undoCountSpan.textContent = undoStack.length;
+            btnUndo.disabled = undoStack.length === 0;
+        }
+
+        btnUndo.addEventListener('click', () => {
+            if (undoStack.length === 0) return;
+            mainInput.value = undoStack.pop();
+            undoCountSpan.textContent = undoStack.length;
+            btnUndo.disabled = undoStack.length === 0;
+            recentlyReplacedRanges = [];
+            updatePostReplaceUI([], '');
+            handleInputChange(false);
+            showToast('Perubahan dibatalkan (Undo).', 'info');
+        });
+
+        const tabReplaceManual = document.getElementById('tab-replace-manual');
+        const tabReplaceAi = document.getElementById('tab-replace-ai');
+        const panelReplaceManual = document.getElementById('panel-replace-manual');
+        const panelReplaceAi = document.getElementById('panel-replace-ai');
+        const replaceScriptInput = document.getElementById('replace-script-input');
+
+        tabReplaceManual.addEventListener('click', () => {
+            tabReplaceManual.className = 'px-2.5 py-1 text-[11px] font-semibold rounded-md bg-emerald-600 text-white transition-colors cursor-pointer';
+            tabReplaceAi.className = 'px-2.5 py-1 text-[11px] font-semibold rounded-md text-fox-muted hover:text-white transition-colors flex items-center gap-1 cursor-pointer';
+            panelReplaceManual.classList.remove('hidden');
+            panelReplaceAi.classList.add('hidden');
+            panelReplaceAi.classList.remove('flex');
+        });
+
+        tabReplaceAi.addEventListener('click', () => {
+            tabReplaceAi.className = 'px-2.5 py-1 text-[11px] font-semibold rounded-md bg-fuchsia-600 text-white transition-colors flex items-center gap-1 cursor-pointer';
+            tabReplaceManual.className = 'px-2.5 py-1 text-[11px] font-semibold rounded-md text-fox-muted hover:text-white transition-colors cursor-pointer';
+            panelReplaceAi.classList.remove('hidden');
+            panelReplaceAi.classList.add('flex');
+            panelReplaceManual.classList.add('hidden');
+        });
+
+        function applySmartIndentation(sourceCode, matchStart, replacementCode) {
+            const lineStartIdx = sourceCode.lastIndexOf('\n', matchStart - 1) + 1;
+            const prefixBeforeMatch = sourceCode.slice(lineStartIdx, matchStart);
+            const baseIndent = (prefixBeforeMatch.match(/^[ \t]*/) || [''])[0];
+            const repLines = replacementCode.split('\n');
+            if (repLines.length <= 1) return replacementCode;
+
+            const nonEmptyLines = repLines.filter(l => l.trim().length > 0);
+            const minIndentLen = nonEmptyLines.reduce((min, l) => Math.min(min, l.match(/^[ \t]*/)[0].length), Infinity);
+
+            return repLines.map((line, idx) => {
+                const stripped = line.slice(minIndentLen === Infinity ? 0 : minIndentLen);
+                if (idx === 0) return prefixBeforeMatch.trim() === '' ? stripped : baseIndent + stripped;
+                return stripped.trim().length > 0 ? baseIndent + stripped : '';
+            }).join('\n');
+        }
+
+        document.getElementById('btn-replace-current').addEventListener('click', () => {
+            if (currentMatches.length === 0 || currentMatchIndex < 0) {
+                showToast('Tidak ada blok ungu yang terdeteksi untuk diganti.', 'error');
+                return;
+            }
+            const replacementRaw = replaceScriptInput.value;
+            const sourceCode = mainInput.value;
+            const targetMatch = currentMatches[currentMatchIndex];
+
+            pushUndoState(sourceCode);
+            const formattedReplacement = applySmartIndentation(sourceCode, targetMatch.start, replacementRaw);
+            mainInput.value = sourceCode.slice(0, targetMatch.start) + formattedReplacement + sourceCode.slice(targetMatch.end);
+
+            recentlyReplacedRanges = [{ start: targetMatch.start, end: targetMatch.start + formattedReplacement.length }];
+            totalBlocksReplacedStat++;
+            document.getElementById('stat-replaced-count').textContent = totalBlocksReplacedStat;
+            updatePostReplaceUI([formattedReplacement], `1 blok (#${currentMatchIndex + 1}) berhasil diganti!`);
+            handleInputChange(false);
+            showToast(`Blok #${currentMatchIndex + 1} berhasil diganti!`, 'success');
+        });
+
+        document.getElementById('btn-replace-all').addEventListener('click', () => {
+            if (currentMatches.length === 0) {
+                showToast('Tidak ada blok ungu yang terdeteksi untuk diganti.', 'error');
+                return;
+            }
+            const replacementRaw = replaceScriptInput.value;
+            const sourceCode = mainInput.value;
+            const totalReplaced = currentMatches.length;
+
+            pushUndoState(sourceCode);
+            let rebuiltCode = '';
+            let lastCursor = 0;
+            let newGreenRanges = [];
+            let replacedTexts = [];
+
+            currentMatches.forEach(m => {
+                rebuiltCode += sourceCode.slice(lastCursor, m.start);
+                const formattedRep = applySmartIndentation(sourceCode, m.start, replacementRaw);
+                const newStart = rebuiltCode.length;
+                rebuiltCode += formattedRep;
+                newGreenRanges.push({ start: newStart, end: rebuiltCode.length });
+                replacedTexts.push(formattedRep);
+                lastCursor = m.end;
+            });
+            rebuiltCode += sourceCode.slice(lastCursor);
+
+            mainInput.value = rebuiltCode;
+            recentlyReplacedRanges = newGreenRanges;
+            totalBlocksReplacedStat += totalReplaced;
+            document.getElementById('stat-replaced-count').textContent = totalBlocksReplacedStat;
+            updatePostReplaceUI(replacedTexts, `${totalReplaced} blok berhasil diganti sekaligus!`);
+            handleInputChange(false);
+            showToast(`${totalReplaced} blok berhasil diganti sekaligus!`, 'success');
+        });
+
+        document.querySelectorAll('.ai-prompt-chip').forEach(chip => {
+            chip.addEventListener('click', () => { document.getElementById('ai-modify-prompt').value = chip.dataset.prompt; });
+        });
+
+        document.getElementById('btn-ai-auto-replace').addEventListener('click', async () => {
+            const instruction = document.getElementById('ai-modify-prompt').value.trim();
+            if (!instruction) {
+                showToast('Masukkan instruksi perubahan untuk AI terlebih dahulu.', 'error');
+                return;
+            }
+            if (currentMatches.length === 0 || currentMatchIndex < 0) {
+                showToast('Tandai dulu blok kode yang ingin diubah oleh AI.', 'error');
+                return;
+            }
+
+            const btnEl = document.getElementById('btn-ai-auto-replace');
+            const labelEl = document.getElementById('btn-ai-replace-label');
+            const targetMatch = currentMatches[currentMatchIndex];
+            const sourceCode = mainInput.value;
+
+            btnEl.disabled = true;
+            labelEl.textContent = 'AI menulis ulang kode...';
+
+            const sysPrompt = `Ubah BLOK TARGET sesuai INSTRUKSI PENGGUNA. HANYA keluarkan kode pengganti tanpa penjelasan dan tanpa backtick markdown.`;
+            const usrPrompt = `PLATFORM: ${detectedScriptPlatform}\nSKRIP UTAMA:\n${sourceCode}\n\nBLOK TARGET:\n${targetMatch.text}\n\nINSTRUKSI:\n${instruction}`;
+
+            try {
+                let aiCode = await callGeminiWithRetry(usrPrompt, sysPrompt);
+                aiCode = aiCode.replace(/^```[\w-]*\n?/i, '').replace(/\n?```$/i, '').trim();
+
+                pushUndoState(sourceCode);
+                const formattedRep = applySmartIndentation(sourceCode, targetMatch.start, aiCode);
+                mainInput.value = sourceCode.slice(0, targetMatch.start) + formattedRep + sourceCode.slice(targetMatch.end);
+                replaceScriptInput.value = aiCode;
+                recentlyReplacedRanges = [{ start: targetMatch.start, end: targetMatch.start + formattedRep.length }];
+                totalBlocksReplacedStat++;
+                document.getElementById('stat-replaced-count').textContent = totalBlocksReplacedStat;
+                updatePostReplaceUI([formattedRep], 'Blok diperbarui otomatis oleh AI!');
+                handleInputChange(false);
+                showToast('AI berhasil memodifikasi & mengganti blok!', 'success');
+            } catch (err) {
+                const fallbackCode = targetMatch.text.replace(/\bwait\s*\(/g, 'task.wait(').replace(/\.innerHTML\s*=/g, '.textContent =');
+                pushUndoState(sourceCode);
+                const formattedRep = applySmartIndentation(sourceCode, targetMatch.start, fallbackCode);
+                mainInput.value = sourceCode.slice(0, targetMatch.start) + formattedRep + sourceCode.slice(targetMatch.end);
+                replaceScriptInput.value = fallbackCode;
+                recentlyReplacedRanges = [{ start: targetMatch.start, end: targetMatch.start + formattedRep.length }];
+                updatePostReplaceUI([formattedRep], 'Blok diperbarui via Smart Refactor!');
+                handleInputChange(false);
+                showToast('Blok diperbarui dengan Smart Refactor!', 'success');
+            } finally {
+                btnEl.disabled = false;
+                labelEl.textContent = 'Generate & Ganti Otomatis dengan AI';
+            }
+        });
+
+        // =========================================================================
+        // 8. INPUT HANDLERS, SIMPAN DATABASE & DASHBOARD VAULT
+        // =========================================================================
+        function handleInputChange(clearGreen = true) {
+            if (clearGreen) {
+                recentlyReplacedRanges = [];
+                updatePostReplaceUI([], '');
+            }
+            updateGutter(mainInput, mainGutter, mainLineCount);
+            updateGutter(searchInput, searchGutter);
+
+            // Jalankan deteksi bahasa & pemindai diagnostik cepat real-time
+            detectedScriptPlatform = detectScriptPlatform(mainInput.value);
+            document.getElementById('detected-script-type-text').textContent = detectedScriptPlatform;
+            document.getElementById('stat-detected-lang').textContent = detectedScriptPlatform;
+            lineDiagnostics = runFastDiagnosticScan(mainInput.value);
+            updateDiagnosticBadges();
+
+            performHighlight(true);
+        }
+
+        mainInput.addEventListener('input', () => handleInputChange(true));
+        searchInput.addEventListener('input', () => handleInputChange(true));
+        optIgnoreWs.addEventListener('change', () => performHighlight(true));
+        optCaseSensitive.addEventListener('change', () => performHighlight(true));
+        optRegex.addEventListener('change', () => performHighlight(true));
+
+        document.getElementById('preset-select').addEventListener('change', (e) => {
+            const preset = SCRIPT_PRESETS[e.target.value];
+            if (preset) {
+                mainInput.value = preset.main;
+                searchInput.value = preset.search;
+                replaceScriptInput.value = '';
+                undoStack = [];
+                undoCountSpan.textContent = '0';
+                btnUndo.disabled = true;
+                handleInputChange(true);
+                showToast('Contoh skrip dimuat & diperiksa AI!', 'info');
+            }
+        });
+
+        document.getElementById('btn-copy-main').addEventListener('click', () => {
+            copyTextToClipboard(mainInput.value, 'Skrip utama disalin ke clipboard!');
+        });
+
+        document.getElementById('btn-paste-main').addEventListener('click', async () => {
+            try {
+                const text = await navigator.clipboard.readText();
+                mainInput.value = text;
+                handleInputChange(true);
+                showToast('Skrip ditempel & langsung diperiksa AI!', 'success');
+            } catch (err) {
+                showToast('Gunakan Ctrl+V / Cmd+V untuk menempel skrip.', 'info');
+            }
+        });
+
+        document.getElementById('btn-clear-search').addEventListener('click', () => {
+            searchInput.value = '';
+            handleInputChange(true);
+        });
+
+        document.getElementById('btn-clear-all').addEventListener('click', () => {
+            mainInput.value = '';
+            searchInput.value = '';
+            replaceScriptInput.value = '';
+            undoStack = [];
+            undoCountSpan.textContent = '0';
+            btnUndo.disabled = true;
+            updatePostReplaceUI([], '');
+            handleInputChange(true);
+            showToast('Semua editor dibersihkan.', 'info');
+        });
+
+        // Modal Simpan Skrip ke Database
+        const saveScriptModal = document.getElementById('save-script-modal');
+        document.getElementById('btn-open-save-modal').addEventListener('click', () => {
+            if (!mainInput.value.trim()) {
+                showToast('Skrip utama masih kosong!', 'error');
+                return;
+            }
+            document.getElementById('save-modal-lang').textContent = detectedScriptPlatform;
+            document.getElementById('save-script-title').value = `${detectedScriptPlatform} - ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`;
+            saveScriptModal.classList.remove('hidden');
+            saveScriptModal.classList.add('flex');
+        });
+
+        document.getElementById('btn-close-save-modal').addEventListener('click', () => {
+            saveScriptModal.classList.add('hidden');
+            saveScriptModal.classList.remove('flex');
+        });
+
+        document.getElementById('save-script-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const title = document.getElementById('save-script-title').value.trim();
+            await dbSaveUserScript(currentUser.userKey, {
+                title,
+                platform: detectedScriptPlatform,
+                code: mainInput.value,
+                searchBlock: searchInput.value,
+                issuesCount: lineDiagnostics.length
+            });
+            saveScriptModal.classList.add('hidden');
+            saveScriptModal.classList.remove('flex');
+            refreshDashboardData();
+            showToast(`Skrip "${title}" tersimpan ke database!`, 'success');
+        });
+
+        async function refreshDashboardData() {
+            if (!currentUser) return;
+            const scripts = await dbGetUserScripts(currentUser.userKey);
+            document.getElementById('stat-saved-count').textContent = scripts.length;
+
+            const container = document.getElementById('saved-scripts-list');
+            if (scripts.length === 0) {
+                container.innerHTML = `<div class="col-span-full py-10 text-center text-fox-muted text-xs">
+                    Belum ada skrip yang disimpan ke database. Buka tab <strong>ScriptFinder</strong> lalu klik <strong>Simpan ke DB</strong>.
+                </div>`;
+                return;
+            }
+
+            container.innerHTML = scripts.map(scr => {
+                const dateStr = new Date(scr.savedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+                return `<div class="bg-fox-bg border border-fox-border hover:border-fuchsia-500/50 rounded-xl p-4 flex flex-col justify-between gap-3 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[10px] font-bold">${escapeHtml(scr.platform || 'Script')}</span>
+                            <span class="text-[10px] text-fox-muted">${dateStr}</span>
+                        </div>
+                        <h4 class="text-sm font-bold text-white truncate">${escapeHtml(scr.title)}</h4>
+                        <pre class="mt-2 p-2 rounded-lg bg-fox-surface border border-fox-border/60 font-mono text-[10px] text-fox-muted overflow-hidden h-14">${escapeHtml((scr.code || '').slice(0, 140))}...</pre>
+                    </div>
+                    <div class="flex items-center gap-2 pt-1">
+                        <button type="button" onclick="loadScriptFromVault('${scr.id}')" class="flex-1 py-1.5 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold transition-colors cursor-pointer">
+                            Buka di ScriptFinder
+                        </button>
+                        <button type="button" onclick="deleteScriptFromVault('${scr.id}')" class="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 transition-colors cursor-pointer" title="Hapus">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        window.loadScriptFromVault = async function(scriptId) {
+            if (!currentUser) return;
+            const scripts = await dbGetUserScripts(currentUser.userKey);
+            const target = scripts.find(s => s.id === scriptId);
+            if (target) {
+                mainInput.value = target.code || '';
+                searchInput.value = target.searchBlock || '';
+                handleInputChange(true);
+                navigateToTab('scriptfinder', true);
+                showToast(`Memuat "${target.title}" ke ScriptFinder!`, 'success');
+            }
+        };
+
+        window.deleteScriptFromVault = async function(scriptId) {
+            await dbDeleteUserScript(scriptId);
+            refreshDashboardData();
+            showToast('Skrip dihapus dari database.', 'info');
+        };
+
+        // =========================================================================
+        // 9. GEMINI AI ENGINE (ANALISIS MENDALAM & AI ASISTEN CHAT)
+        // =========================================================================
+        async function callGeminiWithRetry(promptText, systemInstruction, maxRetries = 2) {
+            const apiKey = "";
+            const models = ['gemini-3-flash-preview', 'gemini-2.5-flash'];
+            const payload = {
+                contents: [{ role: "user", parts: [{ text: promptText }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] }
+            };
+
+            let lastError = null;
+            for (const modelName of models) {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+                let delay = 700;
+                for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                    try {
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        const result = await response.json();
+                        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (!text) throw new Error("Respons AI kosong");
+                        return text;
+                    } catch (err) {
+                        lastError = err;
+                        if (attempt < maxRetries) {
+                            await new Promise(r => setTimeout(r, delay));
+                            delay *= 2;
+                        }
+                    }
+                }
+            }
+            throw lastError || new Error("Gagal terhubung ke AI");
+        }
+
+        const btnAnalyzeAi = document.getElementById('btn-analyze-ai');
+        const btnCopyAi = document.getElementById('btn-copy-ai');
+        const aiEmptyState = document.getElementById('ai-empty-state');
+        const aiLoadingState = document.getElementById('ai-loading-state');
+        const aiMarkdownOutput = document.getElementById('ai-markdown-output');
+
+        btnAnalyzeAi.addEventListener('click', async () => {
+            const mainCode = mainInput.value.trim();
+            const targetCode = searchInput.value.trim();
+            if (!mainCode) {
+                showToast('Masukkan Skrip Utama terlebih dahulu.', 'error');
+                return;
+            }
+
+            aiEmptyState.classList.add('hidden');
+            aiMarkdownOutput.classList.add('hidden');
+            btnCopyAi.classList.add('hidden');
+            aiLoadingState.classList.remove('hidden');
+            btnAnalyzeAi.disabled = true;
+
+            const systemPrompt = `Anda adalah Senior Software Engineer & Roblox/Web Security Auditor untuk ScriptFinder Foxraka.
+Analisis skrip dalam Bahasa Indonesia dengan format Markdown rapi:
+### 🔍 Identifikasi Platform & Tujuan Skrip
+### 🟣 Bedah Blok yang Dicari (Sorotan Ungu)
+### 🚨 Temuan Error Merah Parah & Kuning Warning
+### ⚡ Rekomendasi Perbaikan & Kode Optimal`;
+
+            const userQuery = `Platform Terdeteksi: ${detectedScriptPlatform}
+SKRIP UTAMA:\n\`\`\`\n${mainCode}\n\`\`\`
+BLOK YANG DICARI (${currentMatches.length}x ditemukan):\n\`\`\`\n${targetCode || '(Tidak ada)'}\n\`\`\`
+TEMUAN DIAGNOSTIK:\n${lineDiagnostics.map(d => `- Baris ${d.line} [${d.severity}]: ${d.message}`).join('\n') || 'Tidak ada'}`;
+
+            try {
+                lastAiAnalysisText = await callGeminiWithRetry(userQuery, systemPrompt);
+            } catch (e) {
+                lastAiAnalysisText = `### 🔍 Identifikasi Platform: ${detectedScriptPlatform}\nSkrip terdiri dari **${mainCode.split('\n').length} baris**.\n\n### 🚨 Ringkasan Diagnostik\n${lineDiagnostics.length > 0 ? lineDiagnostics.map(d => `- **Baris ${d.line}** (${d.severity === 'critical' ? '🔴 Merah Parah' : '🟡 Kuning'}): ${d.message}`).join('\n') : '- Tidak ditemukan error fatal pada pemindaian statis.'}`;
+            }
+
+            aiMarkdownOutput.innerHTML = marked.parse(lastAiAnalysisText);
+            aiLoadingState.classList.add('hidden');
+            aiMarkdownOutput.classList.remove('hidden');
+            btnCopyAi.classList.remove('hidden');
+            btnCopyAi.classList.add('flex');
+            btnAnalyzeAi.disabled = false;
+            showToast('Laporan Analisis AI selesai!', 'success');
+        });
+
+        btnCopyAi.addEventListener('click', () => {
+            copyTextToClipboard(lastAiAnalysisText, 'Hasil analisis AI disalin!');
+        });
+
+        // =========================================================================
+        // 10. LOGIKA TAB AI ASISTEN CHAT
+        // =========================================================================
+        const chatMessagesBox = document.getElementById('ai-chat-messages');
+        const chatInput = document.getElementById('ai-chat-input');
+
+        function appendChatMessage(role, textMarkdown) {
+            const wrapper = document.createElement('div');
+            if (role === 'user') {
+                wrapper.className = 'flex items-start justify-end gap-3 ml-auto max-w-2xl';
+                wrapper.innerHTML = `
+                    <div class="bg-gradient-to-r from-fuchsia-600 to-purple-700 text-white rounded-2xl rounded-tr-none px-4 py-3 text-xs sm:text-sm leading-relaxed shadow">
+                        ${escapeHtml(textMarkdown).replace(/\n/g, '<br>')}
+                    </div>`;
+            } else {
+                wrapper.className = 'flex items-start gap-3 max-w-3xl';
+                wrapper.innerHTML = `
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-500 to-fuchsia-600 flex items-center justify-center text-white shrink-0 mt-0.5">
+                        <i data-lucide="bot" class="w-4 h-4"></i>
+                    </div>
+                    <div class="bg-fox-surface border border-fox-border rounded-2xl rounded-tl-none p-4 text-xs sm:text-sm text-fox-text markdown-body shadow flex-1 overflow-x-auto">
+                        ${marked.parse(textMarkdown)}
+                    </div>`;
+            }
+            chatMessagesBox.appendChild(wrapper);
+            lucide.createIcons();
+            chatMessagesBox.scrollTop = chatMessagesBox.scrollHeight;
+        }
+
+        document.querySelectorAll('.chat-quick-prompt').forEach(btn => {
+            btn.addEventListener('click', () => {
+                chatInput.value = btn.dataset.msg;
+                chatInput.focus();
+            });
+        });
+
+        document.getElementById('btn-attach-active-script').addEventListener('click', () => {
+            const activeCode = mainInput.value.trim();
+            if (!activeCode) {
+                showToast('Skrip di ScriptFinder masih kosong.', 'error');
+                return;
+            }
+            chatInput.value = `Tolong periksa dan bantu optimalkan skrip ${detectedScriptPlatform} saya ini:\n\n${activeCode.slice(0, 1200)}`;
+            chatInput.focus();
+            showToast('Skrip aktif dari ScriptFinder dilampirkan ke chat!', 'info');
+        });
+
+        document.getElementById('btn-clear-chat').addEventListener('click', () => {
+            chatMessagesBox.innerHTML = '';
+            appendChatMessage('ai', 'Chat dibersihkan! Ada skrip Roblox, JS, Python, atau web yang bisa saya bantu hari ini?');
+        });
+
+        document.getElementById('ai-chat-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = chatInput.value.trim();
+            if (!msg) return;
+
+            appendChatMessage('user', msg);
+            chatInput.value = '';
+
+            const loadingId = 'chat-load-' + Date.now();
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = loadingId;
+            loadingDiv.className = 'flex items-center gap-2 text-xs text-fox-muted pl-11';
+            loadingDiv.innerHTML = `<div class="w-4 h-4 border-2 border-fuchsia-500 border-t-transparent rounded-full animate-spin"></div><span>Foxraka AI sedang mengetik...</span>`;
+            chatMessagesBox.appendChild(loadingDiv);
+            chatMessagesBox.scrollTop = chatMessagesBox.scrollHeight;
+
+            const sysPrompt = `Anda adalah Foxraka AI Coding Asisten, pakar pemrograman Roblox Studio (Luau), FiveM Lua, JavaScript, Python, PHP, dan Web Development. Jawab dalam Bahasa Indonesia yang ramah, jelas, dan berikan contoh kode lengkap yang siap disalin.`;
+
+            try {
+                const reply = await callGeminiWithRetry(msg, sysPrompt);
+                document.getElementById(loadingId)?.remove();
+                appendChatMessage('ai', reply);
+            } catch (err) {
+                document.getElementById(loadingId)?.remove();
+                appendChatMessage('ai', 'Maaf, koneksi AI sedang sibuk. Silakan coba kirim ulang pertanyaanmu beberapa saat lagi!');
+            }
+        });
+
+        // =========================================================================
+        // 11. BOOTSTRAP APLIKASI SAAT HALAMAN DIMUAT
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            // Muat preset awal Roblox Lua
+            const initialPreset = SCRIPT_PRESETS['roblox-lua'];
+            mainInput.value = initialPreset.main;
+            searchInput.value = initialPreset.search;
+            handleInputChange(true);
+
+            // Cek sesi login aktif
+            const savedSession = localStorage.getItem('foxraka_active_session');
+            if (savedSession) {
+                try {
+                    currentUser = JSON.parse(savedSession);
+                    applyLoggedInUser(currentUser);
+                } catch (e) { /* tampilkan auth gate */ }
+            }
+
+            syncTabFromUrlHash();
+        });
+    </script>
+</body>
+</html>
